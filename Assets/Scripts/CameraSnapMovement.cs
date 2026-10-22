@@ -5,11 +5,11 @@ using TMPro;
 
 public class CameraSnapMovement : MonoBehaviour
 {
-    [Header("Starting Position")]
+    [Header("Current Node")]
     public CameraNode currentNode;
 
     [Header("Transition Settings")]
-    public float transitionDuration = 1.0f;
+    public float transitionDuration = 0.8f;
     public AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     [Header("Movement UI Panel")]
@@ -25,17 +25,24 @@ public class CameraSnapMovement : MonoBehaviour
     private TextMeshProUGUI leftText;
     private TextMeshProUGUI rightText;
     private bool isMoving = false;
+    private Coroutine moveCoroutine;
+
+    private void OnEnable()
+    {
+        if (MovementUI != null) MovementUI.SetActive(true);
+        UpdateUIText();
+    }
+
+    private void OnDisable()
+    {
+        if (MovementUI != null) MovementUI.SetActive(false);
+        if (moveCoroutine != null) StopCoroutine(moveCoroutine);
+        isMoving = false;
+    }
 
     private void Start()
     {
-        if (MovementUI != null)
-        {
-            Transform leftObj = MovementUI.transform.Find("LeftText");
-            if (leftObj != null) leftText = leftObj.GetComponent<TextMeshProUGUI>();
-
-            Transform rightObj = MovementUI.transform.Find("RightText");
-            if (rightObj != null) rightText = rightObj.GetComponent<TextMeshProUGUI>();
-        }
+        FindUITexts();
 
         if (currentNode != null)
         {
@@ -45,24 +52,67 @@ public class CameraSnapMovement : MonoBehaviour
         }
     }
 
+    private void FindUITexts()
+    {
+        if (MovementUI != null)
+        {
+            if (leftText == null)
+            {
+                Transform leftObj = MovementUI.transform.Find("LeftText");
+                if (leftObj != null) leftText = leftObj.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (rightText == null)
+            {
+                Transform rightObj = MovementUI.transform.Find("RightText");
+                if (rightObj != null) rightText = rightObj.GetComponent<TextMeshProUGUI>();
+            }
+        }
+    }
+
     private void Update()
     {
         UpdateUIText();
+
         if (isLocked || isMoving || currentNode == null || Keyboard.current == null) return;
 
         if (Keyboard.current[leftKey].wasPressedThisFrame && currentNode.leftNode != null)
         {
-            StartCoroutine(MoveToNode(currentNode.leftNode));
+            SnapToNode(currentNode.leftNode);
         }
         else if (Keyboard.current[rightKey].wasPressedThisFrame && currentNode.rightNode != null)
         {
-            StartCoroutine(MoveToNode(currentNode.rightNode));
+            SnapToNode(currentNode.rightNode);
         }
     }
 
-    private IEnumerator MoveToNode(CameraNode targetNode)
+    public void SnapToNode(CameraNode targetNode, bool instant = false)
+    {
+        if (targetNode == null) return;
+
+        if (moveCoroutine != null)
+        {
+            StopCoroutine(moveCoroutine);
+        }
+
+        if (instant)
+        {
+            transform.position = targetNode.transform.position;
+            transform.rotation = targetNode.transform.rotation;
+            currentNode = targetNode;
+            isMoving = false;
+            UpdateUIText();
+        }
+        else
+        {
+            moveCoroutine = StartCoroutine(MoveToNodeRoutine(targetNode));
+        }
+    }
+
+    private IEnumerator MoveToNodeRoutine(CameraNode targetNode)
     {
         isMoving = true;
+        currentNode = targetNode;
 
         Vector3 startPos = transform.position;
         Quaternion startRot = transform.rotation;
@@ -86,22 +136,23 @@ public class CameraSnapMovement : MonoBehaviour
         transform.position = targetPos;
         transform.rotation = targetRot;
 
-        currentNode = targetNode;
         isMoving = false;
-
+        moveCoroutine = null;
         UpdateUIText();
     }
 
-    private void UpdateUIText()
+    public void UpdateUIText()
     {
+        FindUITexts();
+
         if (leftText != null)
         {
-            leftText.text = (currentNode.leftNode != null && !isLocked && !isMoving) ? "<-- " + leftKey : "";
+            leftText.text = (currentNode != null && currentNode.leftNode != null && !isLocked && !isMoving) ? "<-- " + leftKey : "";
         }
 
         if (rightText != null)
         {
-            rightText.text = (currentNode.rightNode != null && !isLocked && !isMoving) ? rightKey + " -->" : "";
+            rightText.text = (currentNode != null && currentNode.rightNode != null && !isLocked && !isMoving) ? rightKey + " -->" : "";
         }
     }
 }

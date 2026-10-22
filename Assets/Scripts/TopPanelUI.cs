@@ -21,6 +21,7 @@ public class TopPanelUI : MonoBehaviour
 
     [Header("References")]
     public CameraSnapMovement cameraMovement;
+    public PlayerMovement playerMovement;
     public GameObject book;
 
     public bool isOpen = false;
@@ -66,6 +67,11 @@ public class TopPanelUI : MonoBehaviour
         if (cameraMovement != null)
         {
             cameraMovement.isLocked = isOpen;
+        }
+
+        if (playerMovement != null)
+        {
+            playerMovement.isLocked = isOpen;
         }
 
         Vector3 startPos = book.transform.localPosition;

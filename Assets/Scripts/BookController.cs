@@ -10,13 +10,13 @@ public class BookController : MonoBehaviour
     public List<DiaryEntry> diaryEntries = new List<DiaryEntry>();
 
     [Header("PageContent Text")]
-    public TextMeshPro leftPageCurrentText; // Static background text
+    public TextMeshPro leftPageCurrentText;
     public TextMeshPro rightPageCurrentText;
 
     [Header("PageSlide Text")]
-    public TextMeshPro leftPageCurrentTextSlide; // Moving top overlay text
+    public TextMeshPro leftPageCurrentTextSlide;
     public TextMeshPro rightPageCurrentTextSlide;
-    public TextMeshPro leftPageNextTextSlide;   // Moving bottom overlay text
+    public TextMeshPro leftPageNextTextSlide;
     public TextMeshPro rightPageNextTextSlide;
 
     [Header("Input Settings")]
@@ -64,11 +64,9 @@ public class BookController : MonoBehaviour
     {
         if (diaryEntries == null || diaryEntries.Count == 0) return;
 
-        // Set static resting pages
         SetText(leftPageCurrentText, currentEntryIndex);
         SetText(rightPageCurrentText, currentEntryIndex + 1);
 
-        // Clear sliding meshes when idle to avoid overlapping duplicate text
         ClearSlidingText();
     }
 
@@ -114,30 +112,26 @@ public class BookController : MonoBehaviour
     {
         isFlipping = true;
 
-        // Populate sliding text meshes ONLY for this forward flip
-        SetText(rightPageCurrentTextSlide, currentEntryIndex + 1); // Swinging front side
-        SetText(rightPageNextTextSlide, currentEntryIndex + 2);    // Swinging back side
+        SetText(rightPageCurrentTextSlide, currentEntryIndex + 1);
+        SetText(rightPageNextTextSlide, currentEntryIndex + 2);
 
         if (bookAnimatorRight != null)
         {
             bookAnimatorRight.Play("RightPageSlide", 0, 0f);
         }
 
-        // 1. Right page lifts up at 0.1s -> Load Page 4 on the RIGHT side under the lift
         yield return new WaitForSeconds(revealUnderneathDelay);
 
         currentEntryIndex += 2;
-        SetText(rightPageCurrentText, currentEntryIndex + 1); // Page 4 loaded on the Right
+        SetText(rightPageCurrentText, currentEntryIndex + 1);
 
-        // 2. Wait until page finishes landing on the left (1.0s total)
         float remainingTime = animationDuration - revealUnderneathDelay;
         if (remainingTime > 0f)
         {
             yield return new WaitForSeconds(remainingTime);
         }
 
-        // 3. Page lands -> Load Page 3 on the LEFT side
-        SetText(leftPageCurrentText, currentEntryIndex); // Page 3 loaded on the Left
+        SetText(leftPageCurrentText, currentEntryIndex);
 
         // Reset Animator and clear sliding overlay text
         if (bookAnimatorRight != null)
@@ -156,32 +150,27 @@ public class BookController : MonoBehaviour
     {
         isFlipping = true;
 
-        // Populate sliding text meshes ONLY for this backward flip
-        SetText(leftPageCurrentTextSlide, currentEntryIndex);     // Swinging front side
-        SetText(leftPageNextTextSlide, currentEntryIndex - 1);    // Swinging back side
+        SetText(leftPageCurrentTextSlide, currentEntryIndex);
+        SetText(leftPageNextTextSlide, currentEntryIndex - 1);
 
         if (bookAnimatorLeft != null)
         {
             bookAnimatorLeft.Play("LeftPageSlide", 0, 0f);
         }
 
-        // 1. Left page lifts up at 0.1s -> Load Page 1 on the LEFT side under the lift
         yield return new WaitForSeconds(revealUnderneathDelay);
 
         currentEntryIndex -= 2;
-        SetText(leftPageCurrentText, currentEntryIndex); // Page 1 loaded on the Left
+        SetText(leftPageCurrentText, currentEntryIndex);
 
-        // 2. Wait until page finishes landing on the right (1.0s total)
         float remainingTime = animationDuration - revealUnderneathDelay;
         if (remainingTime > 0f)
         {
             yield return new WaitForSeconds(remainingTime);
         }
 
-        // 3. Page lands -> Load Page 2 on the RIGHT side
-        SetText(rightPageCurrentText, currentEntryIndex + 1); // Page 2 loaded on the Right
+        SetText(rightPageCurrentText, currentEntryIndex + 1);
 
-        // Reset Animator and clear sliding overlay text
         if (bookAnimatorLeft != null)
         {
             bookAnimatorLeft.Rebind();
