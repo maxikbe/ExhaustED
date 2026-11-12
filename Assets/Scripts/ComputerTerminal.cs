@@ -25,6 +25,7 @@ public class ComputerTerminal : MonoBehaviour
     private Quaternion originalLocalRot;
     private Coroutine cameraRoutine;
     private bool wasLookingAtComputer = false;
+    private bool hasOriginalPos = false; 
 
     private readonly Quaternion targetRotation = Quaternion.Euler(0f, 65f, 0f);
 
@@ -43,7 +44,14 @@ public class ComputerTerminal : MonoBehaviour
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        if(!isUIOpen)
+        if (isUIOpen)
+        {
+            if (interactTextScript != null)
+            {
+                interactTextScript.ShowInteractText("Press [E] to close computer");
+            }
+        }
+        else
         {
             bool lookingAtComputer = isPlayerInRange && IsLookingAtComputer();
 
@@ -110,15 +118,17 @@ public class ComputerTerminal : MonoBehaviour
         if (cameraRoutine != null)
         {
             StopCoroutine(cameraRoutine);
+            cameraRoutine = null;
         }
 
         if (isUIOpen)
         {
-            if (mainCam != null)
+            if (!hasOriginalPos && mainCam != null)
             {
                 originalCamParent = mainCam.transform.parent;
                 originalLocalPos = mainCam.transform.localPosition;
                 originalLocalRot = mainCam.transform.localRotation;
+                hasOriginalPos = true;
             }
 
             Cursor.lockState = CursorLockMode.None;
@@ -155,6 +165,7 @@ public class ComputerTerminal : MonoBehaviour
                     mainCam.transform.localPosition = originalLocalPos;
                     mainCam.transform.localRotation = originalLocalRot;
                 }
+                hasOriginalPos = false;
             }
         }
     }
@@ -182,6 +193,7 @@ public class ComputerTerminal : MonoBehaviour
         {
             computerUI.SetActive(true);
         }
+        cameraRoutine = null;
     }
 
     private IEnumerator ResetCameraToOriginal()
@@ -209,5 +221,8 @@ public class ComputerTerminal : MonoBehaviour
         }
         mainCam.transform.localPosition = originalLocalPos;
         mainCam.transform.localRotation = originalLocalRot;
+        
+        hasOriginalPos = false;
+        cameraRoutine = null;
     }
 }

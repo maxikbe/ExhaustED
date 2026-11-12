@@ -36,32 +36,41 @@ public class DoorController : MonoBehaviour
 
         if (lookingAtDoor)
         {
-            if (!isOpen)
+            if (interactTextScript != null)
             {
-                interactTextScript?.ShowInteractText("Press [E] to open the door");
-            }
-            else
-            {
-                interactTextScript?.ShowInteractText("Press [E] to close the door");
+                if (!isOpen)
+                {
+                    interactTextScript.ShowInteractText("Press [E] to open the door");
+                }
+                else
+                {
+                    interactTextScript.ShowInteractText("Press [E] to close the door");
+                }
             }
             wasLookingAtDoor = true;
 
-            if (keyboard[interactKey].wasPressedThisFrame)
+            if (keyboard.eKey.wasPressedThisFrame)
             {
-                interactTextScript?.HideInteractText();
+                if (doorAnimator != null && doorAnimator.IsInTransition(0)) return;
+
+                if (interactTextScript != null) interactTextScript.HideInteractText();
                 wasLookingAtDoor = false;
                 ToggleDoor();
             }
         }
         else if (wasLookingAtDoor)
         {
-            interactTextScript?.HideInteractText();
+            if (interactTextScript != null)
+            {
+                interactTextScript.HideInteractText();
+            }
             wasLookingAtDoor = false;
         }
     }
 
     private bool IsPlayerLookingAtDoor()
     {
+        if (playerCamera == null) playerCamera = Camera.main;
         if (playerCamera == null) return false;
 
         Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);

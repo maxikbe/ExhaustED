@@ -43,6 +43,7 @@ public class CarInspection : MonoBehaviour
 
     private CarPartSocket currentHoveredSocket;
     private CameraNode currentActiveNode;
+    private bool wasLookingAtCar = false;
 
     void Start()
     {
@@ -89,23 +90,30 @@ public class CarInspection : MonoBehaviour
         }
         else
         {
-            if (IsLookingAtCar())
+            bool lookingAtCar = IsLookingAtCar();
+
+            if (lookingAtCar)
             {
                 if (interactTextScript != null)
                 {
-                    interactTextScript.ShowInteractText($"Press [{keyboard[interactKey]}] to inspect the car");
+                    interactTextScript.ShowInteractText($"Press [{interactKey}] to inspect the car");
                 }
+                wasLookingAtCar = true;
+
                 if (keyboard[interactKey].wasPressedThisFrame)
                 {
+                    interactTextScript?.HideInteractText();
+                    wasLookingAtCar = false;
                     EnterInspection();
                 }
             }
-            else
+            else if (wasLookingAtCar)
             {
                 if (interactTextScript != null)
                 {
                     interactTextScript.HideInteractText();
                 }
+                wasLookingAtCar = false;
             }
         }
     }
@@ -315,6 +323,12 @@ public class CarInspection : MonoBehaviour
 
     public void EnterInspection()
     {
+        if (returnRoutine != null)
+        {
+            StopCoroutine(returnRoutine);
+            returnRoutine = null;
+        }
+
         interactTextScript.HideInteractText();
         if (mainSideNode == null || snapMovementScript == null) return;
 
@@ -348,6 +362,9 @@ public class CarInspection : MonoBehaviour
     {
         isInspecting = false;
         currentActiveNode = null;
+        wasLookingAtCar = false;
+
+        interactTextScript.HideInteractText();
 
         if (currentHoveredSocket != null)
         {
@@ -415,5 +432,6 @@ public class CarInspection : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        returnRoutine = null;
     }
 }
