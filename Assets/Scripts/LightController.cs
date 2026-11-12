@@ -1,7 +1,5 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using System.Collections.Generic;
-using UnityEngine.Experimental.GlobalIllumination;
 
 public class LightController : MonoBehaviour
 {

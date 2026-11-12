@@ -14,14 +14,17 @@ public class ComputerTerminal : MonoBehaviour
 
     [Header("Interaction Settings")]
     [SerializeField] private float interactDistance = 3f;
+    [SerializeField] private InteractText interactTextScript;
 
     public bool isPlayerInRange = false;
     public bool isUIOpen = false;
 
     private Camera mainCam;
+    private Transform originalCamParent;
     private Vector3 originalLocalPos;
     private Quaternion originalLocalRot;
     private Coroutine cameraRoutine;
+    private bool wasLookingAtComputer = false;
 
     private readonly Quaternion targetRotation = Quaternion.Euler(0f, 65f, 0f);
 
@@ -40,14 +43,40 @@ public class ComputerTerminal : MonoBehaviour
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        if (isPlayerInRange && keyboard.eKey.wasPressedThisFrame)
+        if(!isUIOpen)
+        {
+            bool lookingAtComputer = isPlayerInRange && IsLookingAtComputer();
+
+            if (lookingAtComputer)
+            {
+                if (interactTextScript != null)
+                {
+                    interactTextScript.ShowInteractText("Press [E] to use computer");
+                }
+                wasLookingAtComputer = true;
+            }
+            else if (wasLookingAtComputer)
+            {
+                if (interactTextScript != null)
+                {
+                    interactTextScript.HideInteractText();
+                }
+                wasLookingAtComputer = false;
+            }
+        }
+
+        if (keyboard.eKey.wasPressedThisFrame)
         {
             if (isUIOpen)
             {
+                if (interactTextScript != null) interactTextScript.HideInteractText();
+                wasLookingAtComputer = false;
                 ToggleUI();
             }
-            else if (IsLookingAtComputer())
+            else if (isPlayerInRange && IsLookingAtComputer())
             {
+                if (interactTextScript != null) interactTextScript.HideInteractText();
+                wasLookingAtComputer = false;
                 ToggleUI();
             }
         }
@@ -69,7 +98,7 @@ public class ComputerTerminal : MonoBehaviour
         return false;
     }
 
-    public void ToggleUI( bool animate = true)
+    public void ToggleUI(bool animate = true)
     {
         isUIOpen = !isUIOpen;
 
@@ -87,6 +116,7 @@ public class ComputerTerminal : MonoBehaviour
         {
             if (mainCam != null)
             {
+                originalCamParent = mainCam.transform.parent;
                 originalLocalPos = mainCam.transform.localPosition;
                 originalLocalRot = mainCam.transform.localRotation;
             }
@@ -121,6 +151,7 @@ public class ComputerTerminal : MonoBehaviour
             {
                 if (mainCam != null)
                 {
+                    if (originalCamParent != null) mainCam.transform.SetParent(originalCamParent);
                     mainCam.transform.localPosition = originalLocalPos;
                     mainCam.transform.localRotation = originalLocalRot;
                 }
@@ -155,8 +186,8 @@ public class ComputerTerminal : MonoBehaviour
 
     private IEnumerator ResetCameraToOriginal()
     {
-        Vector3 startLocalPos = mainCam.transform.localPosition;
-        Quaternion startLocalRot = mainCam.transform.localRotation;
+        Vector3 startPos = mainCam.transform.position;
+        Quaternion startRot = mainCam.transform.rotation;
         float elapsed = 0f;
 
         while (elapsed < transitionDuration)
@@ -164,11 +195,18 @@ public class ComputerTerminal : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.SmoothStep(0f, 1f, elapsed / transitionDuration);
 
-            mainCam.transform.localPosition = Vector3.Lerp(startLocalPos, originalLocalPos, t);
-            mainCam.transform.localRotation = Quaternion.Slerp(startLocalRot, originalLocalRot, t);
+            Vector3 targetWorldPos = originalCamParent != null ? originalCamParent.TransformPoint(originalLocalPos) : originalLocalPos;
+            Quaternion targetWorldRot = originalCamParent != null ? originalCamParent.rotation * originalLocalRot : originalLocalRot;
+
+            mainCam.transform.position = Vector3.Lerp(startPos, targetWorldPos, t);
+            mainCam.transform.rotation = Quaternion.Slerp(startRot, targetWorldRot, t);
             yield return null;
         }
 
+        if (originalCamParent != null)
+        {
+            mainCam.transform.SetParent(originalCamParent);
+        }
         mainCam.transform.localPosition = originalLocalPos;
         mainCam.transform.localRotation = originalLocalRot;
     }

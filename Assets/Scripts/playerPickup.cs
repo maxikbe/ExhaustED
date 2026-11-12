@@ -8,12 +8,14 @@ public class playerPickup : MonoBehaviour
 
     [Header("Pickup Settings")]
     public float pickupRange = 2f;
-    public LayerMask pickupLayer;
+    public LayerMask pickupLayer = ~0;
     public float speedMultiplier = 15f;
     public float maxSpeed = 20f;
     public float rotationSpeed = 10f;
+    public Key pickupKey = Key.E;
 
     private Collider[] playerColliders;
+    private bool wasLookingAtPickup = false;
 
     private void Start()
     {
@@ -23,18 +25,26 @@ public class playerPickup : MonoBehaviour
         {
             playerInventory = GetComponent<PlayerInventory>();
         }
+
+        if (pickupLayer.value == 0)
+        {
+            pickupLayer = ~0;
+        }
     }
 
     void Update()
     {
-        if (playerInventory != null && !playerInventory.HasItemInCurrentSlot() && isLookingAt(out RaycastHit hit))
+        bool canPickup = playerInventory != null && !playerInventory.HasItemInCurrentSlot();
+        bool lookingAtItem = canPickup && isLookingAt(out RaycastHit hit);
+
+        if (lookingAtItem)
         {
             if (interactTextScript != null)
             {
-                interactTextScript.ShowInteractText("Press [E] to pick up the item");
+                interactTextScript.ShowInteractText($"[{pickupKey}] to pick up the item");
             }
         }
-        else
+        else if (wasLookingAtPickup)
         {
             if (interactTextScript != null)
             {
@@ -42,19 +52,28 @@ public class playerPickup : MonoBehaviour
             }
         }
 
+        wasLookingAtPickup = lookingAtItem;
+
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        if (keyboard.eKey.wasPressedThisFrame)
-        {
+        if (keyboard[pickupKey].wasPressedThisFrame)
+        {   
             if (playerInventory != null)
             {
                 if (!playerInventory.HasItemInCurrentSlot())
                 {
-                    TryPickUpItem();
+                    if (lookingAtItem)
+                    {
+                        interactTextScript.HideInteractText();
+                        wasLookingAtPickup = false;
+                        TryPickUpItem();
+                    }
                 }
                 else
                 {
+                    interactTextScript.HideInteractText();
+                    wasLookingAtPickup = false;
                     DropItem();
                 }
             }
@@ -128,15 +147,6 @@ public class playerPickup : MonoBehaviour
         Vector3 rayDirection = cam != null ? cam.transform.forward : transform.forward;
 
         return Physics.Raycast(rayOrigin, rayDirection, out hit, pickupRange, pickupLayer);
-    }
-
-    private bool isLookingAt()
-    {
-        Camera cam = Camera.main;
-        Vector3 rayOrigin = cam != null ? cam.transform.position : transform.position;
-        Vector3 rayDirection = cam != null ? cam.transform.forward : transform.forward;
-
-        return Physics.Raycast(rayOrigin, rayDirection, pickupRange, pickupLayer);
     }
 
     void MoveObjectPhysics(GameObject heldObj, Rigidbody heldRb)

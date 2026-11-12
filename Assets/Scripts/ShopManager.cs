@@ -100,14 +100,11 @@ public class ShopManager : MonoBehaviour
                 {
                     purchasedOrder.Add(new CartItem { item = uiItem.ItemData, quantity = uiItem.Quantity });
                     
-                    Debug.Log($"[Shop] Purchased: {uiItem.Quantity}x {uiItem.ItemData.itemName} (${uiItem.ItemData.price * uiItem.Quantity})");
-                    
                     uiItem.ResetQuantity();
                 }
             }
 
             RecalculateTotal();
-            Debug.Log($"[Shop] Order Complete! Total spent: ${totalCost}");
 
             SpawnPurchasedItems(purchasedOrder);
         }
@@ -121,7 +118,6 @@ public class ShopManager : MonoBehaviour
     {
         if (itemSpawnPoint == null)
         {
-            Debug.LogWarning("[Shop] Spawn point is not assigned!");
             return;
         }
 
@@ -133,14 +129,12 @@ public class ShopManager : MonoBehaviour
 
             for (int i = 0; i < cartEntry.quantity; i++)
             {
-                Vector3 spawnOffset = new Vector3(spawnOffsetIndex * 1.2f, 0, 0);
+                Vector3 spawnOffset = new Vector3(0, spawnOffsetIndex * 1.2f, 0);
                 Instantiate(cartEntry.item.prefabToSpawn, itemSpawnPoint.position + spawnOffset, itemSpawnPoint.rotation);
                 
                 spawnOffsetIndex++;
             }
         }
-
-        Debug.Log("[Delivery] All purchased items spawned successfully into the world.");
     }
 
     private void UpdateMoneyUI()

@@ -145,7 +145,6 @@ public class CarPartSocket : MonoBehaviour
 
     public void SetHighlight(bool enable)
     {
-        Debug.Log("HighLight Basic");
         if (isHighlighted == enable) return;
 
         GameObject targetObj = currentInstalledPart != null ? currentInstalledPart : gameObject;

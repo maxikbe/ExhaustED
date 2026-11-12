@@ -11,6 +11,12 @@ public class CarInspection : MonoBehaviour
     [SerializeField] private CameraSnapMovement snapMovementScript;
     [SerializeField] private WaypointCar waypointCarScript;
     [SerializeField] private InteractText interactTextScript;
+    public Key exitInspectionKey = Key.Space;
+    public Key exhaustViewKey = Key.H;
+    public Key tiresViewKey = Key.J;
+    public Key frontViewKey = Key.K;
+    public Key mainSideViewKey = Key.L;
+    public Key interactKey = Key.E;
 
     [Header("Inventory Reference")]
     [SerializeField] private PlayerInventory playerInventory;
@@ -70,25 +76,26 @@ public class CarInspection : MonoBehaviour
         {
             HandleMouseHoverAndInteraction(mouse);
 
-            if (keyboard.spaceKey.wasPressedThisFrame)
+            if (keyboard[exitInspectionKey].wasPressedThisFrame)
             {
                 ExitInspection();
                 return;
             }
 
-            if (keyboard.hKey.wasPressedThisFrame) GoToExhaust();
-            if (keyboard.jKey.wasPressedThisFrame) GoToTires();
-            if (keyboard.kKey.wasPressedThisFrame) GoToFront();
-            if (keyboard.lKey.wasPressedThisFrame) GoToMainSideView();
+            if (keyboard[exhaustViewKey].wasPressedThisFrame) GoToExhaust();
+            if (keyboard[tiresViewKey].wasPressedThisFrame) GoToTires();
+            if (keyboard[frontViewKey].wasPressedThisFrame) GoToFront();
+            if (keyboard[mainSideViewKey].wasPressedThisFrame) GoToMainSideView();
         }
         else
         {
             if (IsLookingAtCar())
             {
                 if (interactTextScript != null)
-                    interactTextScript.ShowInteractText("Press [E] to inspect the car");
-
-                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    interactTextScript.ShowInteractText($"Press [{keyboard[interactKey]}] to inspect the car");
+                }
+                if (keyboard[interactKey].wasPressedThisFrame)
                 {
                     EnterInspection();
                 }
@@ -96,7 +103,9 @@ public class CarInspection : MonoBehaviour
             else
             {
                 if (interactTextScript != null)
+                {
                     interactTextScript.HideInteractText();
+                }
             }
         }
     }
@@ -140,47 +149,60 @@ public class CarInspection : MonoBehaviour
 
         if (currentHoveredSocket != null)
         {
-            GameObject currentHoldItem = playerInventory != null ? playerInventory.GetCurrentItem() : null;
-            bool hasHeldItem = currentHoldItem != null;
-            bool isMatchingPart = hasHeldItem && currentHoldItem.TryGetComponent<InstallablePart>(out var part) && part.partType == currentHoveredSocket.socketType;
-
-            if (hasHeldItem && isMatchingPart)
+            if (interactTextScript != null)
             {
-                if (interactTextScript != null)
+                GameObject currentHoldItem = playerInventory != null ? playerInventory.GetCurrentItem() : null;
+                bool isMatchingPart = currentHoldItem != null && currentHoldItem.TryGetComponent<InstallablePart>(out var part) && part.partType == currentHoveredSocket.socketType;
+                
+                if (!currentHoveredSocket.IsEmpty)
                 {
-                    string actionText = currentHoveredSocket.IsEmpty ? "Namontovat" : "Vyměnit";
-                    interactTextScript.ShowInteractText($"[LMB] {actionText} {currentHoldItem.name}");
+                    if (isMatchingPart)
+                    {
+                        interactTextScript.ShowInteractText($"[Click] Switch for: {currentHoveredSocket.socketType}");
+                        if (mouse.leftButton.wasPressedThisFrame)
+                        {
+                            interactTextScript.HideInteractText();
+                            InstallOrSwapPart(currentHoveredSocket);
+                        }
+                    }
+                    else if (currentHoldItem == null)
+                    {
+                        interactTextScript.ShowInteractText($"[Click] Take: {currentHoveredSocket.socketType}");
+                        if (mouse.leftButton.wasPressedThisFrame)
+                        {
+                            interactTextScript.HideInteractText();
+                            TakePartToInventory(currentHoveredSocket);
+                        }
+                    }
+                    else
+                    {
+                        interactTextScript.ShowInteractText($"Hand is full, cannot take {currentHoveredSocket.socketType}.");
+                    }
                 }
-
-                if (mouse.leftButton.wasPressedThisFrame)
+                else
                 {
-                    InstallOrSwapPart(currentHoveredSocket);
+                    if (isMatchingPart)
+                    {
+                        interactTextScript.ShowInteractText($"[Click] Install: {currentHoveredSocket.socketType}");
+                        if (mouse.leftButton.wasPressedThisFrame)
+                        {
+                            interactTextScript.HideInteractText();
+                            InstallOrSwapPart(currentHoveredSocket);
+                        }
+                    }
+                    else
+                    {
+                        interactTextScript.ShowInteractText($"{currentHoveredSocket.socketType} required.");
+                    }
                 }
-            }
-            else if (hasHeldItem && !isMatchingPart)
-            {
-                if (interactTextScript != null)
-                    interactTextScript.ShowInteractText("Ruka je plná! Nejdřív uvolni slot.");
-            }
-            else if (!hasHeldItem && !currentHoveredSocket.IsEmpty)
-            {
-                if (interactTextScript != null)
-                    interactTextScript.ShowInteractText("[LMB] Sebrat do ruky");
-
-                if (mouse.leftButton.wasPressedThisFrame)
-                {
-                    TakePartToInventory(currentHoveredSocket);
-                }
-            }
-            else
-            {
-                if (interactTextScript != null)
-                    interactTextScript.ShowInteractText($"Vyžaduje: {currentHoveredSocket.socketType}");
             }
         }
         else
         {
-            if (interactTextScript != null) interactTextScript.HideInteractText();
+            if (interactTextScript != null)
+            {
+                interactTextScript.HideInteractText();
+            }
         }
     }
 
@@ -230,7 +252,6 @@ public class CarInspection : MonoBehaviour
 
         Collider[] colliders = partObj.GetComponentsInChildren<Collider>();
 
-        // Ignorujeme kolize s hráčem (přesně shodné s playerPickup.cs)
         if (player != null)
         {
             Collider[] playerColliders = player.GetComponentsInChildren<Collider>();
@@ -247,7 +268,6 @@ public class CarInspection : MonoBehaviour
             }
         }
 
-        // Nastavení fyzikálních parametrů shodně s playerPickup.cs
         if (partObj.TryGetComponent<Rigidbody>(out Rigidbody rb))
         {
             rb.isKinematic = false;
@@ -256,7 +276,6 @@ public class CarInspection : MonoBehaviour
             rb.linearDamping = 10f;
             rb.angularDamping = 5f;
 
-            // Uložení do slotu -> playerPickup.cs přebere kontrolu v FixedUpdate()
             playerInventory.StoreInCurrentSlot(partObj, rb, colliders);
         }
     }
@@ -294,9 +313,9 @@ public class CarInspection : MonoBehaviour
         return false;
     }
 
-    // PŮVODNÍ FUNKCE POHYBU KAMERY
     public void EnterInspection()
     {
+        interactTextScript.HideInteractText();
         if (mainSideNode == null || snapMovementScript == null) return;
 
         isInspecting = true;
@@ -357,7 +376,6 @@ public class CarInspection : MonoBehaviour
     public void GoToFront() => SwitchToNode(frontNode);
     public void GoToMainSideView() => SwitchToNode(mainSideNode);
 
-    // PŮVODNÍ COROUTINE NAVRÁTU KAMERY K HRÁČI
     private IEnumerator ReturnCameraToPlayer()
     {
         Vector3 startPos = mainCam.transform.position;

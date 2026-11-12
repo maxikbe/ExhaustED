@@ -14,7 +14,11 @@ public class ChairInteraction : MonoBehaviour
     public Transform standPoint;
     public float interactDistance = 3f;
 
+    [Header("UI Reference")]
+    public InteractText interactTextScript;
+
     private bool isSitting = false;
+    private bool wasLookingAtChair = false;
 
     void Update()
     {
@@ -25,23 +29,50 @@ public class ChairInteraction : MonoBehaviour
         {
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
+                if (interactTextScript != null) interactTextScript.HideInteractText();
                 StandUp();
             }
         }
         else
         {
-            if (keyboard.eKey.wasPressedThisFrame)
+            bool lookingAtChair = false;
+
+            if (Vector3.Distance(player.transform.position, transform.position) <= interactDistance)
             {
-                if (Vector3.Distance(player.transform.position, transform.position) <= interactDistance)
+                Ray ray = Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+                if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
                 {
-                    Ray ray = Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
-                    if (Physics.Raycast(ray, out RaycastHit hit, interactDistance))
+                    if (hit.transform == transform || hit.transform.IsChildOf(this.transform))
                     {
-                        if (hit.transform == this.transform || hit.transform.IsChildOf(this.transform))
-                        {
-                            SitDown();
-                        }
+                        lookingAtChair = true;
                     }
+                }
+            }
+
+            if (lookingAtChair)
+            {
+                if (interactTextScript != null)
+                {
+                    interactTextScript.ShowInteractText("Press [E] to sit down");
+                }
+                wasLookingAtChair = true;
+
+                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    if (interactTextScript != null) interactTextScript.HideInteractText();
+                    wasLookingAtChair = false;
+                    SitDown();
+                }
+            }
+            else
+            {
+                if (wasLookingAtChair)
+                {
+                    if (interactTextScript != null)
+                    {
+                        interactTextScript.HideInteractText();
+                    }
+                    wasLookingAtChair = false;
                 }
             }
         }
@@ -56,7 +87,7 @@ public class ChairInteraction : MonoBehaviour
             computerTerminal.isPlayerInRange = true;
         }
 
-        if (player.TryGetComponent<Rigidbody>(out Rigidbody rb))
+        if (player.TryGetComponent(out Rigidbody rb))
         {
             rb.linearVelocity = Vector3.zero;
             rb.isKinematic = true; 
@@ -95,7 +126,7 @@ public class ChairInteraction : MonoBehaviour
             player.transform.rotation = standPoint.rotation;
         }
 
-        if (player.TryGetComponent<Rigidbody>(out Rigidbody rb))
+        if (player.TryGetComponent(out Rigidbody rb))
         {
             rb.isKinematic = false; 
         }
