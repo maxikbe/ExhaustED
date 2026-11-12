@@ -12,7 +12,6 @@ public class CarPartSocket : MonoBehaviour
 
     [Header("Layer Configuration")]
     [SerializeField] private string installedLayerName = "Default";
-    [SerializeField] private string droppedLayerName = "PickUpLayer";
 
     [Header("Highlight Settings")]
     [SerializeField] private Color highlightColor = new Color(1f, 0.9f, 0.2f, 0.7f);
