@@ -133,7 +133,6 @@ public class BookController : MonoBehaviour
 
         SetText(leftPageCurrentText, currentEntryIndex);
 
-        // Reset Animator and clear sliding overlay text
         if (bookAnimatorRight != null)
         {
             bookAnimatorRight.Rebind();

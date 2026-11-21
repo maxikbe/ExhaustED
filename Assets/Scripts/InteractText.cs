@@ -5,13 +5,16 @@ public class InteractText : MonoBehaviour
 {
 
     [SerializeField] private GameObject centerInfo;
+    [SerializeField] private GameObject pop;
     private TextMeshProUGUI centerInfoUI;
+    private TextMeshProUGUI popUI;
 
     private void Start()
     {
         if (centerInfo != null)
         {
             centerInfoUI = centerInfo.GetComponentInChildren<TextMeshProUGUI>();
+            popUI = pop.GetComponentInChildren<TextMeshProUGUI>();
         }
     }
 
@@ -29,6 +32,24 @@ public class InteractText : MonoBehaviour
         if (centerInfoUI != null)
         {
             centerInfo.SetActive(false);
+        }
+    }
+
+    public void PopUpText(string text, float duration)
+    {
+        if (popUI != null)
+        {
+            pop.SetActive(true);
+            popUI.text = text;
+            Invoke(nameof(HidePopUpText), duration);
+        }
+    }
+
+    public void HidePopUpText()
+    {
+        if (popUI != null)
+        {
+            pop.SetActive(false);
         }
     }
 }

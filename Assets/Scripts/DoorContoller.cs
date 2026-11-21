@@ -12,6 +12,9 @@ public class DoorController : MonoBehaviour
     [SerializeField] private float interactDistance = 3f;
     [SerializeField] private LayerMask interactLayer = ~0;
     [SerializeField] private InteractText interactTextScript;
+    public PlayerInventory playerInventory;
+    public bool isLocked = false;
+    public string KeyTag = "Key";
 
     private bool isOpen;
     private Camera playerCamera;
@@ -40,17 +43,40 @@ public class DoorController : MonoBehaviour
             {
                 if (!isOpen)
                 {
-                    interactTextScript.ShowInteractText("Press [E] to open the door");
+                    interactTextScript.ShowInteractText($"Press [{interactKey}] to open the door");
                 }
                 else
                 {
-                    interactTextScript.ShowInteractText("Press [E] to close the door");
+                    interactTextScript.ShowInteractText($"Press [{interactKey}] to close the door");
                 }
             }
             wasLookingAtDoor = true;
 
-            if (keyboard.eKey.wasPressedThisFrame)
+            if (keyboard[interactKey].wasPressedThisFrame)
             {
+                if (isLocked)
+                {
+                    if (playerInventory != null)
+                    {
+                        if (playerInventory.HasKey(KeyTag))
+                        {
+                            isLocked = false;
+                            playerInventory.UseKey();
+                            if (interactTextScript != null)
+                            {
+                                interactTextScript.PopUpText("You unlocked the door", 2f);
+                            }
+                        }
+                        else
+                        {
+                            if (interactTextScript != null)
+                            {
+                                interactTextScript.PopUpText("The door is locked. You need a key.", 2f);
+                            }
+                        }
+                    }
+                    return;
+                }
                 if (doorAnimator != null && doorAnimator.IsInTransition(0)) return;
 
                 if (interactTextScript != null) interactTextScript.HideInteractText();

@@ -3,9 +3,7 @@ using UnityEngine;
 public enum PartType
 {
     Exhaust,
-    Tire,
-    FrontPart,
-    Engine
+    Tire
 }
 
 public class InstallablePart : MonoBehaviour

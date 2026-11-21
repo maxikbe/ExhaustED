@@ -86,7 +86,6 @@ public class CarPartSocket : MonoBehaviour
 
         if (currentInstalledPart != null)
         {
-            SetHighlight(false);
             oldPartObj = currentInstalledPart;
             currentInstalledPart = null;
         }
@@ -125,6 +124,7 @@ public class CarPartSocket : MonoBehaviour
         SetLayerRecursively(partObj, installedLayerName);
 
         partObj.SetActive(true);
+        SetHighlight(false);
     }
 
     public GameObject RemovePart()

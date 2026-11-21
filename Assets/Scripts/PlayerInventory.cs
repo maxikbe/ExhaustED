@@ -35,6 +35,23 @@ public class PlayerInventory : MonoBehaviour
         if (keyboard.digit2Key.wasPressedThisFrame) SelectSlot(1);
         if (keyboard.digit3Key.wasPressedThisFrame) SelectSlot(2);
     }
+    public bool HasKey(string KEY_TAG)
+    {
+        if (slots[currentSlot] != null && slots[currentSlot].CompareTag(KEY_TAG))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public void UseKey()
+    {
+        Destroy(slots[currentSlot]);
+        slots[currentSlot] = null;
+        slotRbs[currentSlot] = null;
+        slotColliders[currentSlot] = null;
+        UpdateUI();
+    }
 
     public bool HasItemInCurrentSlot()
     {

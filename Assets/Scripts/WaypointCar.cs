@@ -34,7 +34,6 @@ public class WaypointCar : MonoBehaviour
 
         transform.position = Vector3.MoveTowards(transform.position, target.position, speed * Time.deltaTime);
 
-        // Dosažení waypointu
         if (Vector3.Distance(transform.position, target.position) < 0.8f)
         {
             int reachedWaypointIndex = currentPoint + 1;

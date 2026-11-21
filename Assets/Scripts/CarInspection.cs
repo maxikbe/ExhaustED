@@ -32,6 +32,8 @@ public class CarInspection : MonoBehaviour
 
     [Header("Settings")]
     [SerializeField] private float interactDistance = 4f;
+    [SerializeField] private float socketInteractDistance = 2.5f;
+    [SerializeField] private float maxSocketViewAngle = 25f;
     [SerializeField] private float returnDuration = 0.8f;
 
     private Camera mainCam;
@@ -126,16 +128,27 @@ public class CarInspection : MonoBehaviour
         Ray ray = mainCam.ScreenPointToRay(mouse.position.ReadValue());
         CarPartSocket hitSocket = null;
 
-        RaycastHit[] hits = Physics.RaycastAll(ray, 50f, ~0, QueryTriggerInteraction.Collide);
+        RaycastHit[] hits = Physics.RaycastAll(ray, socketInteractDistance, ~0, QueryTriggerInteraction.Collide);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
         foreach (var hit in hits)
         {
             CarPartSocket socket = hit.transform.GetComponentInParent<CarPartSocket>();
 
-            if (socket != null && IsSocketAllowedInCurrentView(socket))
+            if (socket != null)
             {
-                hitSocket = socket;
+                Vector3 dirToSocket = (socket.transform.position - mainCam.transform.position).normalized;
+                float angle = Vector3.Angle(mainCam.transform.forward, dirToSocket);
+
+                if (IsSocketAllowedInCurrentView(socket) && angle <= maxSocketViewAngle)
+                {
+                    hitSocket = socket;
+                }
+                break;
+            }
+
+            if (!hit.collider.isTrigger)
+            {
                 break;
             }
         }
@@ -220,7 +233,6 @@ public class CarInspection : MonoBehaviour
 
         if (currentActiveNode == exhaustNode) return socket.socketType == PartType.Exhaust;
         if (currentActiveNode == tiresNode) return socket.socketType == PartType.Tire;
-        if (currentActiveNode == frontNode) return socket.socketType == PartType.FrontPart || socket.socketType == PartType.Engine;
         if (currentActiveNode == mainSideNode) return false;
 
         return true;
@@ -229,6 +241,12 @@ public class CarInspection : MonoBehaviour
     private void TakePartToInventory(CarPartSocket socket)
     {
         if (playerInventory == null) return;
+
+        socket.SetHighlight(false);
+        if (currentHoveredSocket == socket)
+        {
+            currentHoveredSocket = null;
+        }
 
         GameObject removedPart = socket.RemovePart();
         if (removedPart != null)
@@ -243,6 +261,12 @@ public class CarInspection : MonoBehaviour
 
         if (playerInventory.RemoveCurrentItem(out GameObject newPart, out Rigidbody newRb, out Collider[] newColliders))
         {
+            socket.SetHighlight(false);
+            if (currentHoveredSocket == socket)
+            {
+                currentHoveredSocket = null;
+            }
+
             if (socket.TryInstallPart(newPart, out GameObject oldPart))
             {
                 if (oldPart != null)
@@ -276,7 +300,7 @@ public class CarInspection : MonoBehaviour
             }
         }
 
-        if (partObj.TryGetComponent<Rigidbody>(out Rigidbody rb))
+        if (partObj.TryGetComponent(out Rigidbody rb))
         {
             rb.isKinematic = false;
             rb.useGravity = false;
