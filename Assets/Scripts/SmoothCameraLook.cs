@@ -8,7 +8,6 @@ public class SmoothCameraLook : MonoBehaviour
     public float smoothing = 10f;
     public float maxSittingAngle = 45f;
     
-    [Header("Player Body (volitelné)")]
     public Transform playerBody;
 
     public bool isCameraLocked = false;

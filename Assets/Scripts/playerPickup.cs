@@ -81,7 +81,8 @@ public class playerPickup : MonoBehaviour
         if (playerInventory != null && playerInventory.HasItemInCurrentSlot())
         {
             GameObject heldObj = playerInventory.GetCurrentItem();
-            if (heldObj != null && Vector3.Distance(transform.position, heldObj.transform.position) > pickupRange + 1f)
+            Vector3 origin = Camera.main != null ? Camera.main.transform.position : transform.position;
+            if (heldObj != null && Vector3.Distance(origin, heldObj.transform.position) > pickupRange + 1.5f)
             {
                 DropItem();
             }
@@ -118,7 +119,7 @@ public class playerPickup : MonoBehaviour
 
         pickedObj.transform.SetParent(null);
 
-        if (!pickedObj.TryGetComponent<Rigidbody>(out Rigidbody rb))
+        if (!pickedObj.TryGetComponent(out Rigidbody rb))
         {
             rb = pickedObj.AddComponent<Rigidbody>();
         }

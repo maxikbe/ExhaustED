@@ -9,12 +9,10 @@ public class ComponentShow : MonoBehaviour
     [SerializeField] private RectTransform slidingPanel;
     [SerializeField] private TextMeshProUGUI promptText;
 
-    [Header("Slide Positions (Anchored Positions)")]
     [SerializeField] private Vector2 hiddenPosition = new Vector2(400f, 0f);
     [SerializeField] private Vector2 visiblePosition = new Vector2(0f, 0f);
     [SerializeField] private float slideDuration = 0.4f;
 
-    [Header("Prompt Messages")]
     [SerializeField] private string showPrompt = "[F]\nShow Details";
     [SerializeField] private string hidePrompt = "[F]\nHide Details";
 

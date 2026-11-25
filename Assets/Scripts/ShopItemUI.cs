@@ -7,7 +7,6 @@ public class ShopItemUI : MonoBehaviour
 {
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text priceText;
-    [SerializeField] private Image iconImage;
     [SerializeField] private TMP_Text quantityText;
     [SerializeField] private Button plusButton;
     [SerializeField] private Button minusButton;
@@ -27,7 +26,6 @@ public class ShopItemUI : MonoBehaviour
 
         if (nameText != null) nameText.text = data.itemName;
         if (priceText != null) priceText.text = $"${data.price}";
-        if (iconImage != null && data.icon != null) iconImage.sprite = data.icon;
         
         UpdateUI();
 

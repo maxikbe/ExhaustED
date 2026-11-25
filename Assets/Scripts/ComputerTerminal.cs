@@ -7,12 +7,10 @@ public class ComputerTerminal : MonoBehaviour
     [Header("UI Settings")]
     [SerializeField] private GameObject computerUI;
 
-    [Header("Camera Transition Settings")]
     [SerializeField] private Transform cameraTarget;
     [SerializeField] private float transitionDuration = 0.5f;
     [SerializeField] private SmoothCameraLook smoothCameraLook;
 
-    [Header("Interaction Settings")]
     [SerializeField] private float interactDistance = 3f;
     [SerializeField] private InteractText interactTextScript;
 

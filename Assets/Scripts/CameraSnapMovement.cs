@@ -5,14 +5,11 @@ using TMPro;
 
 public class CameraSnapMovement : MonoBehaviour
 {
-    [Header("Current Node")]
     public CameraNode currentNode;
 
-    [Header("Transition Settings")]
     public float transitionDuration = 0.8f;
     public AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
-    [Header("Movement UI Panel")]
     public GameObject MovementUI;
 
     [Header("Keyboard Settings")]

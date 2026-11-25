@@ -3,11 +3,9 @@ using UnityEngine.InputSystem;
 
 public class DoorController : MonoBehaviour
 {
-    [Header("Animation")]
     [SerializeField] private Animator doorAnimator;
     [SerializeField] private string openParameter = "IsOpen";
 
-    [Header("Raycast Interaction")]
     [SerializeField] private Key interactKey = Key.E;
     [SerializeField] private float interactDistance = 3f;
     [SerializeField] private LayerMask interactLayer = ~0;

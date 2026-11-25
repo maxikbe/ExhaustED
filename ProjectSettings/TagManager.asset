@@ -8,6 +8,9 @@ TagManager:
   - Exhaust
   - Filter
   - Hatch
+  - Bucket
+  - Water
+  - Waypoints
   layers:
   - Default
   - TransparentFX

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-10)]
 public class ExhaustStand : MonoBehaviour
 {
     [Header("Your Existing Scripts")]
@@ -26,6 +27,7 @@ public class ExhaustStand : MonoBehaviour
     private GameObject mountedExhaust;
     private GameObject installedFilter;
     private Transform hatchTransform;
+    private Collider[] hatchColliders;
 
     private bool isHatchOpen = false;
     private bool wasLookingAtStand = false;
@@ -40,6 +42,14 @@ public class ExhaustStand : MonoBehaviour
     private void Start()
     {
         mainCam = Camera.main;
+    }
+
+    private void OnDisable()
+    {
+        if (playerPickupScript != null)
+        {
+            playerPickupScript.blockInput = false;
+        }
     }
 
     private void Update()
@@ -62,21 +72,15 @@ public class ExhaustStand : MonoBehaviour
             hatchTransform.localRotation = Quaternion.Slerp(hatchTransform.localRotation, targetRot, hatchSpeed * Time.deltaTime);
         }
 
-        bool lookingAtStand = IsLookingAtStand(out bool lookingAtFilter);
+        bool lookingAtStand = IsLookingAtStand(out bool lookingAtHatch);
         GameObject heldItem = playerInventory != null ? playerInventory.GetCurrentItem() : null;
-
-        bool letPlayerPickupHandleFilter = mountedExhaust != null
-            && isHatchOpen
-            && lookingAtFilter
-            && installedFilter != null
-            && heldItem == null;
 
         if (playerPickupScript != null)
         {
-            playerPickupScript.blockInput = lookingAtStand && !letPlayerPickupHandleFilter;
+            playerPickupScript.blockInput = lookingAtStand;
         }
 
-        if (lookingAtStand && !letPlayerPickupHandleFilter)
+        if (lookingAtStand)
         {
             wasLookingAtStand = true;
 
@@ -84,9 +88,9 @@ public class ExhaustStand : MonoBehaviour
             {
                 if (heldItem != null && heldItem.CompareTag(exhaustTag))
                 {
-                    interactTextScript?.ShowInteractText($"Press [{interactKey}] to place Exhaust");
+                    interactTextScript?.ShowInteractText($"Press [{takeExhaustKey}] to place Exhaust");
 
-                    if (keyboard[interactKey].wasPressedThisFrame)
+                    if (keyboard[takeExhaustKey].wasPressedThisFrame)
                     {
                         PlaceExhaust();
                     }
@@ -115,7 +119,32 @@ public class ExhaustStand : MonoBehaviour
             }
             else
             {
-                if (installedFilter == null && heldItem != null && heldItem.CompareTag(filterTag))
+                if (lookingAtHatch)
+                {
+                    interactTextScript?.ShowInteractText($"Press [{interactKey}] to close Hatch");
+
+                    if (keyboard[interactKey].wasPressedThisFrame)
+                    {
+                        SetHatchOpen(false);
+                    }
+                }
+                else if (installedFilter != null)
+                {
+                    if (heldItem == null)
+                    {
+                        interactTextScript?.ShowInteractText($"Press [{interactKey}] to take Filter");
+
+                        if (keyboard[interactKey].wasPressedThisFrame && playerPickupScript != null)
+                        {
+                            TakeFilterFromExhaust();
+                        }
+                    }
+                    else
+                    {
+                        interactTextScript?.ShowInteractText("Hand is full");
+                    }
+                }
+                else if (heldItem != null && heldItem.CompareTag(filterTag))
                 {
                     interactTextScript?.ShowInteractText($"Press [{interactKey}] to put Filter back");
 
@@ -126,42 +155,65 @@ public class ExhaustStand : MonoBehaviour
                 }
                 else
                 {
-                    interactTextScript?.ShowInteractText($"Press [{interactKey}] to close Hatch");
-
-                    if (keyboard[interactKey].wasPressedThisFrame)
-                    {
-                        SetHatchOpen(false);
-                    }
+                    interactTextScript?.HideInteractText();
                 }
             }
         }
         else if (wasLookingAtStand)
         {
             wasLookingAtStand = false;
-            if (!letPlayerPickupHandleFilter)
-            {
-                interactTextScript?.HideInteractText();
-            }
+            interactTextScript?.HideInteractText();
         }
     }
 
-    private bool IsLookingAtStand(out bool lookingAtFilter)
+    private bool IsLookingAtStand(out bool lookingAtHatch)
     {
-        lookingAtFilter = false;
+        lookingAtHatch = false;
+
         if (mainCam == null) mainCam = Camera.main;
         if (mainCam == null) return false;
 
         Ray ray = mainCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        GameObject heldItem = playerInventory != null ? playerInventory.GetCurrentItem() : null;
 
-        if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~(1 << 2)))
+        RaycastHit[] hits = Physics.RaycastAll(ray, interactDistance, ~0, QueryTriggerInteraction.Collide);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        bool hitStand = false;
+
+        foreach (var hit in hits)
         {
-            if (installedFilter != null && (hit.transform == installedFilter.transform || hit.transform.IsChildOf(installedFilter.transform)))
+            Collider hitCol = hit.collider;
+            if (hitCol == null) continue;
+
+            Transform hitT = hitCol.transform;
+
+            if (heldItem != null && (hitT == heldItem.transform || hitT.IsChildOf(heldItem.transform)))
+                continue;
+
+            if (isHatchOpen && IsHatchCollider(hitCol))
             {
-                lookingAtFilter = true;
+                lookingAtHatch = true;
                 return true;
             }
 
-            return hit.transform == transform || hit.transform.IsChildOf(transform);
+            if (hitT == transform || hitT.IsChildOf(transform) ||
+                (mountedExhaust != null && (hitT == mountedExhaust.transform || hitT.IsChildOf(mountedExhaust.transform))))
+            {
+                hitStand = true;
+            }
+        }
+
+        return hitStand;
+    }
+
+    private bool IsHatchCollider(Collider col)
+    {
+        if (col == null || hatchColliders == null) return false;
+
+        for (int i = 0; i < hatchColliders.Length; i++)
+        {
+            if (hatchColliders[i] == col) return true;
         }
 
         return false;
@@ -195,26 +247,45 @@ public class ExhaustStand : MonoBehaviour
             {
                 closedHatchPos = hatchTransform.localPosition;
                 closedHatchRot = hatchTransform.localRotation;
+                hatchColliders = hatchObj.GetComponentsInChildren<Collider>(true);
+            }
+            else
+            {
+                hatchColliders = null;
             }
 
             installedFilter = FindChildByTag(mountedExhaust.transform, filterTag);
             if (installedFilter != null)
             {
+                if (hatchTransform != null && installedFilter.transform.IsChildOf(hatchTransform))
+                {
+                    installedFilter.transform.SetParent(mountedExhaust.transform, true);
+                }
+
                 filterParent = installedFilter.transform.parent;
                 filterLocalPos = installedFilter.transform.localPosition;
                 filterLocalRot = installedFilter.transform.localRotation;
+
+                foreach (var col in installedFilter.GetComponentsInChildren<Collider>(true))
+                {
+                    if (col is MeshCollider meshCol) meshCol.convex = true;
+                }
 
                 if (!installedFilter.TryGetComponent(out Rigidbody filterRb))
                 {
                     filterRb = installedFilter.AddComponent<Rigidbody>();
                 }
+                filterRb.linearVelocity = Vector3.zero;
+                filterRb.angularVelocity = Vector3.zero;
                 filterRb.useGravity = false;
                 filterRb.isKinematic = true;
+
+                SetCollidersEnabled(installedFilter, false);
             }
             else
             {
                 filterParent = mountedExhaust.transform;
-                filterLocalPos = Vector3.zero;
+                filterLocalPos = new Vector3(0f, 0.1f, -0.035f);
                 filterLocalRot = Quaternion.identity;
             }
 
@@ -227,14 +298,49 @@ public class ExhaustStand : MonoBehaviour
     {
         isHatchOpen = open;
 
+        if (hatchColliders != null)
+        {
+            for (int i = 0; i < hatchColliders.Length; i++)
+            {
+                if (hatchColliders[i] != null)
+                {
+                    hatchColliders[i].enabled = true;
+                }
+            }
+        }
+
         if (installedFilter != null)
         {
-            int pickupLayer = LayerMask.NameToLayer("PickUpLayer");
-            int activeLayer = pickupLayer != -1 ? pickupLayer : 0;
-            SetLayer(installedFilter, isHatchOpen ? activeLayer : 2);
+            SetCollidersEnabled(installedFilter, isHatchOpen);
+            SetLayer(installedFilter, 2);
         }
 
         interactTextScript?.HideInteractText();
+    }
+
+    private void TakeFilterFromExhaust()
+    {
+        if (installedFilter == null || playerPickupScript == null || playerInventory == null) return;
+
+        GameObject filterToTake = installedFilter;
+        SetCollidersEnabled(filterToTake, true);
+        SetIgnoreExhaustCollision(filterToTake, true);
+
+        filterToTake.transform.SetParent(null);
+        if (playerInventory.holdParent != null)
+        {
+            filterToTake.transform.position = playerInventory.holdParent.position;
+        }
+        else if (mainCam != null)
+        {
+            filterToTake.transform.position = mainCam.transform.position + mainCam.transform.forward * 1f;
+        }
+
+        if (playerPickupScript.PickUpObject(filterToTake))
+        {
+            installedFilter = null;
+            interactTextScript?.HideInteractText();
+        }
     }
 
     private void PutFilterBack()
@@ -257,6 +363,8 @@ public class ExhaustStand : MonoBehaviour
                 rb.isKinematic = true;
             }
 
+            SetIgnoreExhaustCollision(installedFilter, false);
+
             if (colliders != null && playerPickupScript != null)
             {
                 Collider[] playerCols = playerPickupScript.GetComponentsInChildren<Collider>();
@@ -270,8 +378,8 @@ public class ExhaustStand : MonoBehaviour
                 }
             }
 
-            int pickupLayer = LayerMask.NameToLayer("PickUpLayer");
-            SetLayer(installedFilter, pickupLayer != -1 ? pickupLayer : 0);
+            SetCollidersEnabled(installedFilter, isHatchOpen);
+            SetLayer(installedFilter, 2);
 
             interactTextScript?.HideInteractText();
         }
@@ -289,6 +397,7 @@ public class ExhaustStand : MonoBehaviour
         }
         if (installedFilter != null)
         {
+            SetCollidersEnabled(installedFilter, false);
             Destroy(installedFilter.GetComponent<Rigidbody>());
             SetLayer(installedFilter, 2);
         }
@@ -298,7 +407,37 @@ public class ExhaustStand : MonoBehaviour
             mountedExhaust = null;
             installedFilter = null;
             hatchTransform = null;
+            hatchColliders = null;
             interactTextScript?.HideInteractText();
+        }
+    }
+
+    private void SetCollidersEnabled(GameObject obj, bool state)
+    {
+        if (obj == null) return;
+        foreach (var col in obj.GetComponentsInChildren<Collider>(true))
+        {
+            if (col != null) col.enabled = state;
+        }
+    }
+
+    private void SetIgnoreExhaustCollision(GameObject filter, bool ignore)
+    {
+        if (filter == null || mountedExhaust == null) return;
+
+        Collider[] filterCols = filter.GetComponentsInChildren<Collider>(true);
+        Collider[] exhaustCols = mountedExhaust.GetComponentsInChildren<Collider>(true);
+
+        foreach (var fCol in filterCols)
+        {
+            if (fCol == null) continue;
+            foreach (var eCol in exhaustCols)
+            {
+                if (eCol != null && eCol != fCol)
+                {
+                    Physics.IgnoreCollision(fCol, eCol, ignore);
+                }
+            }
         }
     }
 

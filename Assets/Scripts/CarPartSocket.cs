@@ -3,25 +3,17 @@ using UnityEngine;
 
 public class CarPartSocket : MonoBehaviour
 {
-    [Header("Socket Configuration")]
     public PartType socketType = PartType.Exhaust;
     public Transform mountPoint;
 
-    [Header("Scale Configuration")]
     [SerializeField] private Vector3 installedScale = new Vector3(1f, 1f, 1f);
-
-    [Header("Layer Configuration")]
     [SerializeField] private string installedLayerName = "Default";
 
-    [Header("Highlight Settings")]
     [SerializeField] private Color highlightColor = new Color(1f, 0.9f, 0.2f, 0.7f);
     [SerializeField] private Material highlightMaterial;
     [SerializeField] private Material invisibleMaterial;
 
-    [Header("Starting Part (Optional)")]
     public GameObject startingPart;
-
-    [Header("Runtime State")]
     public GameObject currentInstalledPart;
 
     public bool IsEmpty => currentInstalledPart == null;
@@ -44,33 +36,45 @@ public class CarPartSocket : MonoBehaviour
         GhostRenderer = emptyGhostObject.GetComponent<Renderer>();
         if (GhostRenderer != null)
         {
-            if (invisibleMaterial != null)
-            {
-                GhostRenderer.material = invisibleMaterial;
-            }
-            else
-            {
-                GhostRenderer.material = highlightMaterial;
-            }
+            GhostRenderer.material = invisibleMaterial != null ? invisibleMaterial : highlightMaterial;
         }
     }
 
     private void InitializeStartingPart()
     {
-        GameObject partToSetup = startingPart != null ? startingPart : currentInstalledPart;
-
-        if (partToSetup == null) return;
-
-        if (partToSetup.scene.rootCount == 0)
+        if (currentInstalledPart != null)
         {
-            currentInstalledPart = Instantiate(partToSetup);
+            AttachPartToMountPoint(currentInstalledPart);
+            return;
+        }
+
+        if (startingPart == null) return;
+
+        if (startingPart.scene.rootCount == 0)
+        {
+            currentInstalledPart = Instantiate(startingPart);
         }
         else
         {
-            currentInstalledPart = partToSetup;
+            currentInstalledPart = startingPart;
         }
 
         AttachPartToMountPoint(currentInstalledPart);
+    }
+
+    public void InstallSpawnedPart(GameObject spawnedPartObj)
+    {
+        if (spawnedPartObj == null) return;
+
+        if (currentInstalledPart != null && currentInstalledPart != spawnedPartObj)
+        {
+            Destroy(currentInstalledPart);
+        }
+
+        startingPart = null;
+        currentInstalledPart = spawnedPartObj;
+        AttachPartToMountPoint(currentInstalledPart);
+        PCJobManager.NotifyCarStateChanged();
     }
 
     public bool TryInstallPart(GameObject newPartObj, out GameObject oldPartObj)
@@ -92,8 +96,26 @@ public class CarPartSocket : MonoBehaviour
 
         currentInstalledPart = newPartObj;
         AttachPartToMountPoint(currentInstalledPart);
+        PCJobManager.NotifyCarStateChanged();
 
         return true;
+    }
+
+    public GameObject RemovePart()
+    {
+        if (currentInstalledPart == null) return null;
+
+        SetHighlight(false);
+        GameObject removed = currentInstalledPart;
+        currentInstalledPart = null;
+
+        if (emptyGhostObject != null)
+        {
+            emptyGhostObject.SetActive(true);
+        }
+
+        PCJobManager.NotifyCarStateChanged();
+        return removed;
     }
 
     private void AttachPartToMountPoint(GameObject partObj)
@@ -102,8 +124,7 @@ public class CarPartSocket : MonoBehaviour
 
         partObj.transform.SetParent(targetMount);
         partObj.transform.localPosition = Vector3.zero;
-        partObj.transform.localRotation = new Quaternion(0f, 0f, 0f, 1f);
-        partObj.transform.localScale = installedScale;
+        partObj.transform.localRotation = Quaternion.identity;
 
         if (partObj.TryGetComponent<Rigidbody>(out Rigidbody rb))
         {
@@ -125,22 +146,6 @@ public class CarPartSocket : MonoBehaviour
 
         partObj.SetActive(true);
         SetHighlight(false);
-    }
-
-    public GameObject RemovePart()
-    {
-        if (currentInstalledPart == null) return null;
-
-        SetHighlight(false);
-        GameObject removed = currentInstalledPart;
-        currentInstalledPart = null;
-
-        if (emptyGhostObject != null)
-        {
-            emptyGhostObject.SetActive(true);
-        }
-
-        return removed;
     }
 
     public void SetHighlight(bool enable)

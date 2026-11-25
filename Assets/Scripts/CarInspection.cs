@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,7 @@ public class CarInspection : MonoBehaviour
 
     [Header("UI Panels")]
     [SerializeField] private GameObject inspectionUI;
+    [SerializeField] private string inspectionUIName = "InspectionUI";
 
     [Header("Settings")]
     [SerializeField] private float interactDistance = 4f;
@@ -47,17 +49,134 @@ public class CarInspection : MonoBehaviour
     private CameraNode currentActiveNode;
     private bool wasLookingAtCar = false;
 
-    void Start()
+    void Awake()
     {
         mainCam = Camera.main;
+        ResolveSceneReferences();
 
         if (inspectionUI != null) inspectionUI.SetActive(false);
         if (snapMovementScript != null) snapMovementScript.enabled = false;
+    }
 
-        if (playerInventory == null && player != null)
+    void Start()
+    {
+        if (mainCam == null) mainCam = Camera.main;
+        ResolveSceneReferences();
+
+        if (inspectionUI != null) inspectionUI.SetActive(false);
+        if (snapMovementScript != null) snapMovementScript.enabled = false;
+    }
+
+    private void ResolveSceneReferences()
+    {
+        if (waypointCarScript == null)
         {
-            playerInventory = player.GetComponent<PlayerInventory>();
+            waypointCarScript = GetComponent<WaypointCar>();
         }
+
+        if (player == null)
+        {
+            try
+            {
+                player = GameObject.FindGameObjectWithTag("Player");
+            }
+            catch (UnityException) { }
+        }
+
+        if (playerMovementScript == null)
+        {
+            playerMovementScript = player != null
+                ? player.GetComponentInChildren<PlayerMovement>(true)
+                : FindFirstObjectByType<PlayerMovement>(FindObjectsInactive.Include);
+
+            if (player == null && playerMovementScript != null)
+            {
+                player = playerMovementScript.gameObject;
+            }
+        }
+
+        if (playerInventory == null)
+        {
+            playerInventory = player != null
+                ? player.GetComponentInChildren<PlayerInventory>(true)
+                : FindFirstObjectByType<PlayerInventory>(FindObjectsInactive.Include);
+        }
+
+        if (smoothCameraLook == null)
+        {
+            if (mainCam != null) smoothCameraLook = mainCam.GetComponentInParent<SmoothCameraLook>();
+            if (smoothCameraLook == null && player != null) smoothCameraLook = player.GetComponentInChildren<SmoothCameraLook>(true);
+            if (smoothCameraLook == null) smoothCameraLook = FindFirstObjectByType<SmoothCameraLook>(FindObjectsInactive.Include);
+        }
+
+        if (snapMovementScript == null)
+        {
+            if (mainCam != null) snapMovementScript = mainCam.GetComponentInParent<CameraSnapMovement>();
+            if (snapMovementScript == null && player != null) snapMovementScript = player.GetComponentInChildren<CameraSnapMovement>(true);
+            if (snapMovementScript == null) snapMovementScript = FindFirstObjectByType<CameraSnapMovement>(FindObjectsInactive.Include);
+        }
+
+        if (interactTextScript == null)
+        {
+            interactTextScript = FindFirstObjectByType<InteractText>(FindObjectsInactive.Include);
+        }
+
+        if (inspectionUI == null)
+        {
+            inspectionUI = FindInspectionUIOnCanvas();
+        }
+    }
+
+    private GameObject FindInspectionUIOnCanvas()
+    {
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        string targetNormalized = !string.IsNullOrEmpty(inspectionUIName)
+            ? inspectionUIName.Replace(" ", "").ToLowerInvariant()
+            : string.Empty;
+
+        if (!string.IsNullOrEmpty(targetNormalized))
+        {
+            for (int c = 0; c < canvases.Length; c++)
+            {
+                if (!canvases[c].gameObject.scene.IsValid()) continue;
+
+                Transform[] children = canvases[c].GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (children[i] == canvases[c].transform) continue;
+
+                    string childNormalized = children[i].name.Replace(" ", "").ToLowerInvariant();
+                    if (childNormalized == targetNormalized)
+                    {
+                        return children[i].gameObject;
+                    }
+                }
+            }
+        }
+
+        string[] fallbackNames = { "inspectionui", "carinspectionui", "carui", "cameraui", "inspectionpanel", "sidebar" };
+        for (int f = 0; f < fallbackNames.Length; f++)
+        {
+            for (int c = 0; c < canvases.Length; c++)
+            {
+                if (!canvases[c].gameObject.scene.IsValid()) continue;
+
+                Transform[] children = canvases[c].GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    if (children[i] == canvases[c].transform) continue;
+
+                    string childNormalized = children[i].name.Replace(" ", "").ToLowerInvariant();
+                    if (childNormalized == fallbackNames[f])
+                    {
+                        return children[i].gameObject;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     void Update()
@@ -174,7 +293,7 @@ public class CarInspection : MonoBehaviour
             {
                 GameObject currentHoldItem = playerInventory != null ? playerInventory.GetCurrentItem() : null;
                 bool isMatchingPart = currentHoldItem != null && currentHoldItem.TryGetComponent<InstallablePart>(out var part) && part.partType == currentHoveredSocket.socketType;
-                
+
                 if (!currentHoveredSocket.IsEmpty)
                 {
                     if (isMatchingPart)
@@ -353,7 +472,9 @@ public class CarInspection : MonoBehaviour
             returnRoutine = null;
         }
 
-        interactTextScript.HideInteractText();
+        if (inspectionUI == null) ResolveSceneReferences();
+
+        interactTextScript?.HideInteractText();
         if (mainSideNode == null || snapMovementScript == null) return;
 
         isInspecting = true;
@@ -388,7 +509,7 @@ public class CarInspection : MonoBehaviour
         currentActiveNode = null;
         wasLookingAtCar = false;
 
-        interactTextScript.HideInteractText();
+        interactTextScript?.HideInteractText();
 
         if (currentHoveredSocket != null)
         {
