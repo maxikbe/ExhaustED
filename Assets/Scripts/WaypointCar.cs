@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
@@ -17,44 +18,90 @@ public class WaypointCar : MonoBehaviour
     public bool isMoving = false;
     public int currentPoint = 0;
 
-    public void Awake()
+    private void Start()
     {
-        if (autoFindWaypoints && (waypoints == null || waypoints.Length == 0))
+        if (autoFindWaypoints)
         {
-            FindWaypointsByTag();
+            FindWaypoints();
+            StartDriving();
         }
-
-        StartDriving();
     }
 
-    public void FindWaypointsByTag()
+    public void FindWaypoints()
     {
-        if (string.IsNullOrEmpty(waypointTag)) return;
+        List<Transform> results = new List<Transform>();
 
-        GameObject[] found = GameObject.FindGameObjectsWithTag(waypointTag);
-        if (found == null || found.Length == 0)
+        if (!string.IsNullOrEmpty(waypointTag))
         {
-            Debug.LogWarning($"[WaypointCar] No objects found with tag '{waypointTag}'.");
+            try
+            {
+                GameObject[] tagged = GameObject.FindGameObjectsWithTag(waypointTag);
+
+                if (tagged.Length == 1 && tagged[0].transform.childCount > 0)
+                {
+                    foreach (Transform child in tagged[0].transform)
+                    {
+                        results.Add(child);
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < tagged.Length; i++)
+                    {
+                        results.Add(tagged[i].transform);
+                    }
+                }
+            }
+            catch (UnityException) { }
+        }
+
+        if (results.Count == 0 && !string.IsNullOrEmpty(waypointTag))
+        {
+            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                Transform t = allTransforms[i];
+                if (t == transform || t.IsChildOf(transform)) continue;
+                if (!t.gameObject.scene.IsValid()) continue;
+
+                if (t.name.IndexOf(waypointTag, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (t.childCount > 0)
+                    {
+                        foreach (Transform child in t)
+                        {
+                            results.Add(child);
+                        }
+                        break;
+                    }
+
+                    results.Add(t);
+                }
+            }
+        }
+
+        if (results.Count == 0)
+        {
             waypoints = Array.Empty<Transform>();
             return;
         }
 
-        Array.Sort(found, (a, b) => CompareNatural(a.name, b.name));
-
-        waypoints = new Transform[found.Length];
-        for (int i = 0; i < found.Length; i++)
-        {
-            waypoints[i] = found[i].transform;
-        }
+        results.Sort((a, b) => CompareNatural(a.name, b.name));
+        waypoints = results.ToArray();
     }
 
     public void StartDriving()
     {
+        if (waypoints == null || waypoints.Length == 0)
+        {
+            FindWaypoints();
+        }
+
         if (waypoints == null || currentPoint >= waypoints.Length) return;
         isMoving = true;
     }
 
-    void Update()
+    private void Update()
     {
         if (!isMoving || waypoints == null || waypoints.Length == 0 || currentPoint >= waypoints.Length) return;
 
@@ -73,7 +120,6 @@ public class WaypointCar : MonoBehaviour
         if (Vector3.Distance(transform.position, target.position) < 0.8f)
         {
             int reachedWaypointIndex = currentPoint + 1;
-
             bool shouldStopHere = stopWaypoints != null && Array.Exists(stopWaypoints, element => element == reachedWaypointIndex);
 
             currentPoint++;

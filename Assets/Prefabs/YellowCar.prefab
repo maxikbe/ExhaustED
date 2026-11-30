@@ -64,7 +64,7 @@ GameObject:
   - component: {fileID: 3945942932013360774}
   - component: {fileID: 9068515406134769032}
   m_Layer: 0
-  m_Name: Pick Up_11
+  m_Name: YellowCar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -385,7 +385,7 @@ MonoBehaviour:
   highlightColor: {r: 1, g: 0.9, b: 0.2, a: 1}
   highlightMaterial: {fileID: 2100000, guid: 811e74af1dd6b5c4aa7ea39d517d2f2e, type: 2}
   invisibleMaterial: {fileID: 2100000, guid: 68c3f07fc5e9dc343a2cdb2400528a58, type: 2}
-  startingPart: {fileID: 2873581657944764720, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
+  startingPart: {fileID: 2410632180651494015, guid: 4124ac2239a2c3d44aad330a4a884032, type: 3}
   currentInstalledPart: {fileID: 0}
   emptyGhostObject: {fileID: 7650220411641215204}
 --- !u!65 &2871273676154453294
@@ -2208,12 +2208,18 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 5227182649357691679, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
+    - {fileID: -6358390191136081378, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
+    - {fileID: -3182278988143299376, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
     m_RemovedGameObjects:
     - {fileID: 6822559207065687549, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
     - {fileID: 7408185111532541794, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
     - {fileID: 3966356664830346062, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
+    - {fileID: 6017064133853953331, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2873581657944764720, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4747214432904538856}
   m_SourcePrefab: {fileID: 100100000, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
 --- !u!4 &3110642569014688655 stripped
 Transform:
@@ -2225,3 +2231,22 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 2873581657944764720, guid: d6960bfc5d80c004e85ca79771bb4571, type: 3}
   m_PrefabInstance: {fileID: 5605303292833892820}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4747214432904538856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7650220411641215204}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: Exhaust
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0

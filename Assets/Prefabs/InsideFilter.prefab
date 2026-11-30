@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 8907605642194879591}
   - component: {fileID: 1538525188790753271}
   - component: {fileID: -5930873045347320483}
+  - component: {fileID: -3791276672674511540}
   m_Layer: 0
   m_Name: InsideFilter
   m_TagString: Filter
@@ -148,3 +149,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartLevel
   level: 1
+--- !u!114 &-3791276672674511540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7918977213210258121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: InsideFilter
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0

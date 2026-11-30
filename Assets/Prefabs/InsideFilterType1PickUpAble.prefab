@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 19472524013258695}
   - component: {fileID: 1212019276673766187}
   - component: {fileID: -3865637745553233927}
+  - component: {fileID: -8060258075938369095}
   m_Layer: 6
   m_Name: InsideFilterType1PickUpAble
   m_TagString: Filter
@@ -176,3 +177,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartLevel
   level: 1
+--- !u!114 &-8060258075938369095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 856836979955070125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: InsideFilterType1PickUpAble
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0

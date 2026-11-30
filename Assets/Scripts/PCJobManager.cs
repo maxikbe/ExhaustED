@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
@@ -10,7 +11,6 @@ using UnityEngine.UI;
 public class PCJobManager : MonoBehaviour
 {
     public static PCJobManager Instance { get; private set; }
-
     [Header("UI References")]
     [SerializeField] private Transform jobListContainer;
     [SerializeField] private JobUIItem jobItemPrefab;
@@ -18,7 +18,7 @@ public class PCJobManager : MonoBehaviour
     [SerializeField] private Button finishJobButton;
 
     [Header("Car Spawning")]
-    [SerializeField] private GameObject carPrefab;
+    [SerializeField] private GameObject[] carPrefabs;
     [SerializeField] private Transform carSpawnPoint;
 
     [Header("Part Prefabs")]
@@ -46,7 +46,11 @@ public class PCJobManager : MonoBehaviour
 
     private readonly List<RepairJob> availableJobs = new List<RepairJob>();
     private readonly List<CarPartSocket> tireSocketsBuffer = new List<CarPartSocket>();
+    private readonly List<GameObject> validCarPrefabsBuffer = new List<GameObject>();
     private int jobCounter = 0;
+    private int completedOrdersCount = 0;
+
+    private class JobTimerRunner : MonoBehaviour { }
 
     private void Awake()
     {
@@ -76,7 +80,7 @@ public class PCJobManager : MonoBehaviour
             finishJobButton.interactable = false;
         }
 
-        if (createOneJobOnStart)
+        if (createOneJobOnStart && availableJobs.Count == 0 && activeJob == null)
         {
             CreateAJob();
         }
@@ -194,14 +198,72 @@ public class PCJobManager : MonoBehaviour
         RefreshJobStatus();
     }
 
+    private GameObject GetRandomCarPrefab()
+    {
+        validCarPrefabsBuffer.Clear();
+
+        if (carPrefabs != null)
+        {
+            for (int i = 0; i < carPrefabs.Length; i++)
+            {
+                if (carPrefabs[i] != null)
+                {
+                    validCarPrefabsBuffer.Add(carPrefabs[i]);
+                }
+            }
+        }
+
+        if (validCarPrefabsBuffer.Count > 0)
+        {
+            return validCarPrefabsBuffer[UnityEngine.Random.Range(0, validCarPrefabsBuffer.Count)];
+        }
+
+        return null;
+    }
+
+    private GameObject GetDefaultCarPrefab()
+    {
+        if (carPrefabs != null)
+        {
+            for (int i = 0; i < carPrefabs.Length; i++)
+            {
+                if (carPrefabs[i] != null)
+                {
+                    return carPrefabs[i];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private GameObject FindCarPrefabByName(string prefabName)
+    {
+        if (string.IsNullOrEmpty(prefabName) || carPrefabs == null) return null;
+
+        string cleanTarget = prefabName.Replace("(Clone)", string.Empty).Trim();
+
+        for (int i = 0; i < carPrefabs.Length; i++)
+        {
+            if (carPrefabs[i] != null &&
+                string.Equals(carPrefabs[i].name, cleanTarget, StringComparison.OrdinalIgnoreCase))
+            {
+                return carPrefabs[i];
+            }
+        }
+
+        return null;
+    }
+
     private void SpawnCar(RepairJob job)
     {
-        if (carPrefab == null) return;
+        GameObject chosenCarPrefab = GetRandomCarPrefab();
+        if (chosenCarPrefab == null) return;
 
         Vector3 spawnPos = carSpawnPoint != null ? carSpawnPoint.position : transform.position;
         Quaternion spawnRot = carSpawnPoint != null ? carSpawnPoint.rotation : transform.rotation;
 
-        currentCar = Instantiate(carPrefab, spawnPos, spawnRot);
+        currentCar = Instantiate(chosenCarPrefab, spawnPos, spawnRot);
         SetupInitialCarParts(currentCar, job);
     }
 
@@ -213,6 +275,7 @@ public class PCJobManager : MonoBehaviour
 
         for (int i = 0; i < tireSocketsBuffer.Count && i < job.wheels.Length; i++)
         {
+            ClearCarSocket(tireSocketsBuffer[i]);
             int spawnWheelLevel = Mathf.Clamp(job.wheels[i].installedWheelType, 1, 2);
             GameObject wheelPrefab = GetPrefabForType(wheelPrefabs, spawnWheelLevel);
             if (wheelPrefab != null)
@@ -225,15 +288,15 @@ public class PCJobManager : MonoBehaviour
 
         if (exhaustSocket != null)
         {
+            ClearCarSocket(exhaustSocket);
             int spawnExhaustLevel = Mathf.Clamp(job.installedExhaustType, 1, 2);
             GameObject exhaustPrefab = GetPrefabForType(exhaustPrefabs, spawnExhaustLevel);
             if (exhaustPrefab != null)
             {
                 GameObject exhaustInstance = Instantiate(exhaustPrefab);
                 AssignPartLevel(exhaustInstance, spawnExhaustLevel);
-                exhaustSocket.InstallSpawnedPart(exhaustInstance);
-
                 ConfigureSpawnedExhaustFilter(exhaustInstance, job);
+                exhaustSocket.InstallSpawnedPart(exhaustInstance);
             }
         }
     }
@@ -242,53 +305,186 @@ public class PCJobManager : MonoBehaviour
     {
         if (exhaustObj == null) return;
 
-        FilterCondition existingFilterCond = exhaustObj.GetComponentInChildren<FilterCondition>(true);
-        GameObject existingFilterObj = existingFilterCond != null
-            ? existingFilterCond.gameObject
-            : FindChildByTag(exhaustObj.transform, filterTag);
-
         if (job.filterMissing)
         {
-            if (existingFilterObj != null)
-            {
-                Destroy(existingFilterObj);
-            }
+            RemoveAllFiltersFromExhaust(exhaustObj);
             return;
         }
 
         int spawnFilterLevel = Mathf.Clamp(job.installedFilterType, 1, 2);
-        GameObject filterPrefab = GetPrefabForType(filterPrefabs, spawnFilterLevel);
+        ReplaceExhaustFilter(exhaustObj, spawnFilterLevel, UnityEngine.Random.Range(10f, 35f));
+    }
 
-        if (filterPrefab != null)
+    private GameObject ReplaceExhaustFilter(GameObject exhaustObj, int filterLevel, float condition)
+    {
+        if (exhaustObj == null) return null;
+
+        Transform referenceTransform = FindPrimaryFilterTransform(exhaustObj);
+
+        Transform parent = exhaustObj.transform;
+        Vector3 localPos = new Vector3(-0.003f, 0.01f, -0.035f);
+        Quaternion localRot = Quaternion.identity;
+
+        if (referenceTransform != null)
         {
-            Transform parent = exhaustObj.transform;
-            Vector3 localPos = new Vector3(0f, 0.1f, -0.035f);
-            Quaternion localRot = Quaternion.identity;
+            parent = referenceTransform.parent;
+            localPos = referenceTransform.localPosition;
+            localRot = referenceTransform.localRotation;
+        }
 
-            if (existingFilterObj != null)
+        RemoveAllFiltersFromExhaust(exhaustObj);
+
+        int clampedLevel = Mathf.Clamp(filterLevel, 1, 3);
+        GameObject filterPrefab = GetPrefabForType(filterPrefabs, clampedLevel);
+        if (filterPrefab == null) return null;
+
+        GameObject spawnedFilter = Instantiate(filterPrefab, parent);
+        spawnedFilter.transform.localPosition = localPos;
+        spawnedFilter.transform.localRotation = localRot;
+        AssignPartLevel(spawnedFilter, clampedLevel);
+
+        if (spawnedFilter.TryGetComponent(out FilterCondition newFilterCond))
+        {
+            newFilterCond.SetCondition(condition);
+        }
+
+        LockFilterInsideExhaust(spawnedFilter, exhaustObj);
+        return spawnedFilter;
+    }
+
+    private Transform FindPrimaryFilterTransform(GameObject exhaustObj)
+    {
+        if (exhaustObj == null) return null;
+
+        GameObject taggedFilter = FindChildByTag(exhaustObj.transform, filterTag);
+        if (taggedFilter != null) return taggedFilter.transform;
+
+        FilterCondition existingCond = exhaustObj.GetComponentInChildren<FilterCondition>(true);
+        if (existingCond != null && existingCond.gameObject != exhaustObj) return existingCond.transform;
+
+        Transform[] children = exhaustObj.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform t = children[i];
+            if (t == null || t == exhaustObj.transform || IsHatchTransform(t)) continue;
+
+            if (t.GetComponent<InstallablePart>() != null ||
+                t.GetComponent<PartLevel>() != null ||
+                t.GetComponent<Rigidbody>() != null ||
+                t.name.IndexOf("filter", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                parent = existingFilterObj.transform.parent;
-                localPos = existingFilterObj.transform.localPosition;
-                localRot = existingFilterObj.transform.localRotation;
-                Destroy(existingFilterObj);
-            }
-
-            GameObject spawnedFilter = Instantiate(filterPrefab, parent);
-            spawnedFilter.transform.localPosition = localPos;
-            spawnedFilter.transform.localRotation = localRot;
-            AssignPartLevel(spawnedFilter, spawnFilterLevel);
-
-            if (spawnedFilter.TryGetComponent(out FilterCondition newFilterCond))
-            {
-                newFilterCond.SetCondition(UnityEngine.Random.Range(10f, 35f));
+                return t;
             }
         }
-        else if (existingFilterObj != null)
+
+        return null;
+    }
+
+    private bool IsHatchTransform(Transform t)
+    {
+        Transform current = t;
+        while (current != null)
         {
-            AssignPartLevel(existingFilterObj, spawnFilterLevel);
-            if (existingFilterCond != null)
+            if (current.CompareTag("Hatch") || current.name.IndexOf("hatch", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                existingFilterCond.SetCondition(UnityEngine.Random.Range(10f, 35f));
+                return true;
+            }
+            current = current.parent;
+        }
+        return false;
+    }
+
+    private void RemoveAllFiltersFromExhaust(GameObject exhaustObj)
+    {
+        if (exhaustObj == null) return;
+
+        List<GameObject> candidates = new List<GameObject>();
+        Transform[] children = exhaustObj.GetComponentsInChildren<Transform>(true);
+
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform t = children[i];
+            if (t == null || t == exhaustObj.transform || IsHatchTransform(t)) continue;
+
+            bool isFilterObject =
+                (!string.IsNullOrEmpty(filterTag) && t.CompareTag(filterTag)) ||
+                t.GetComponent<FilterCondition>() != null ||
+                t.GetComponent<InstallablePart>() != null ||
+                t.GetComponent<PartLevel>() != null ||
+                t.GetComponent<Rigidbody>() != null ||
+                t.name.IndexOf("filter", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (isFilterObject && !candidates.Contains(t.gameObject))
+            {
+                candidates.Add(t.gameObject);
+            }
+        }
+
+        List<GameObject> rootsToRemove = new List<GameObject>();
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            GameObject candidate = candidates[i];
+            bool hasAncestorInCandidates = false;
+
+            for (int j = 0; j < candidates.Count; j++)
+            {
+                if (i == j) continue;
+                if (candidate.transform.IsChildOf(candidates[j].transform))
+                {
+                    hasAncestorInCandidates = true;
+                    break;
+                }
+            }
+
+            if (!hasAncestorInCandidates)
+            {
+                rootsToRemove.Add(candidate);
+            }
+        }
+
+        for (int i = 0; i < rootsToRemove.Count; i++)
+        {
+            GameObject oldFilter = rootsToRemove[i];
+            if (oldFilter == null) continue;
+            oldFilter.SetActive(false);
+            oldFilter.transform.SetParent(null);
+            Destroy(oldFilter);
+        }
+    }
+
+    private void LockFilterInsideExhaust(GameObject filterObj, GameObject exhaustObj)
+    {
+        if (filterObj == null) return;
+
+        Rigidbody[] rbs = filterObj.GetComponentsInChildren<Rigidbody>(true);
+        for (int i = 0; i < rbs.Length; i++)
+        {
+            if (rbs[i] != null)
+            {
+                rbs[i].linearVelocity = Vector3.zero;
+                rbs[i].angularVelocity = Vector3.zero;
+                rbs[i].useGravity = false;
+                rbs[i].isKinematic = true;
+            }
+        }
+
+        Collider[] filterCols = filterObj.GetComponentsInChildren<Collider>(true);
+        Collider[] exhaustCols = exhaustObj != null ? exhaustObj.GetComponentsInChildren<Collider>(true) : null;
+
+        for (int i = 0; i < filterCols.Length; i++)
+        {
+            if (filterCols[i] == null) continue;
+            filterCols[i].enabled = false;
+
+            if (exhaustCols != null)
+            {
+                for (int j = 0; j < exhaustCols.Length; j++)
+                {
+                    if (exhaustCols[j] != null && exhaustCols[j] != filterCols[i])
+                    {
+                        Physics.IgnoreCollision(filterCols[i], exhaustCols[j], true);
+                    }
+                }
             }
         }
     }
@@ -347,7 +543,6 @@ public class PCJobManager : MonoBehaviour
         sb.AppendLine(FormatChecklistLine(filterLine, filterDone));
 
         bool allWheelsDone = true;
-        StringBuilder wheelDebugBuilder = new StringBuilder();
 
         for (int i = 0; i < activeJob.wheels.Length; i++)
         {
@@ -369,7 +564,6 @@ public class PCJobManager : MonoBehaviour
                 ? $"Wheel {wheelNum}: Type {targetWheelType} (Current: Type {currentWheelType})"
                 : $"Wheel {wheelNum}: Type {targetWheelType} (Missing)";
 
-            wheelDebugBuilder.Append($"W{wheelNum}:{(hasWheel ? $"T{currentWheelType}" : "None")} ");
             sb.AppendLine(FormatChecklistLine(wheelLine, wheelDone));
         }
 
@@ -386,6 +580,63 @@ public class PCJobManager : MonoBehaviour
             textList.text = sb.ToString();
             textList.ForceMeshUpdate();
         }
+    }
+
+    public int howMuchMoneyUGet()
+    {
+        if (activeJob == null) return 0;
+
+        int totalMoney = UnityEngine.Random.Range(50, 150);
+
+        if (activeJob.needsExhaustChange)
+        {
+            if(activeJob.filterType == 1 || activeJob.filterType == 2)
+            {
+                totalMoney += activeJob.filterType * 300;
+            }
+            else
+            {
+                totalMoney += 1200;
+            }
+        }
+
+        if (activeJob.filterMissing)
+        {
+            totalMoney += 60;
+        }
+        else if (activeJob.installedFilterType != activeJob.filterType)
+        {
+            totalMoney += 50 + (activeJob.filterType * 125);
+        }
+        else
+        {
+            totalMoney += 35 + (activeJob.filterType * 100);
+        }
+
+        if (activeJob.cleanlinessNeeded >= 95)
+        {
+            totalMoney += 50;
+        }
+
+        if (activeJob.wheels != null)
+        {
+            for (int i = 0; i < activeJob.wheels.Length; i++)
+            {
+                if (activeJob.wheels[i].needsChange)
+                {
+                    if(activeJob.wheels[i].targetWheelType == 2 || activeJob.wheels[i].targetWheelType == 1)
+                    {
+                        totalMoney += 45 + (activeJob.wheels[i].targetWheelType * 175);
+                    }
+                    else
+                    {
+                        totalMoney += 850;
+                    }
+                }
+            }
+        }
+
+        return totalMoney;
     }
 
     public void FinishJob()
@@ -410,8 +661,273 @@ public class PCJobManager : MonoBehaviour
             finishJobButton.interactable = false;
         }
 
+        InteractText interactText = FindAnyObjectByType<InteractText>(FindObjectsInactive.Include);
+        int money = howMuchMoneyUGet();
+
+        if (interactText != null)
+        {
+            interactText.PopUpText("Gained " + money + " $", 2f);
+        }
+
+        ShopManager shopManager = FindAnyObjectByType<ShopManager>(FindObjectsInactive.Include);
+
+        if(shopManager != null)
+        {
+            shopManager.playerMoney += money;
+            shopManager.UpdateMoneyUI();
+        }
+
+        completedOrdersCount++;
         activeJob = null;
         isCarRepaired = false;
+
+        SaveSystem.SaveGame(SaveSystem.CurrentSlot);
+
+        GameObject runnerObj = new GameObject("JobTimerRunner");
+        JobTimerRunner runner = runnerObj.AddComponent<JobTimerRunner>();
+        runner.StartCoroutine(WaitForAnotherCar(runnerObj));
+    }
+
+    private IEnumerator WaitForAnotherCar(GameObject runnerObj)
+    {
+        yield return new WaitForSeconds(5f);
+        CreateAJob();
+        if (runnerObj != null)
+        {
+            Destroy(runnerObj);
+        }
+    }
+
+    public int GetCompletedOrdersCount()
+    {
+        return completedOrdersCount;
+    }
+
+    public int GetJobCounter()
+    {
+        return jobCounter;
+    }
+
+    public List<RepairJob> GetAvailableJobsSnapshot()
+    {
+        return new List<RepairJob>(availableJobs);
+    }
+
+    public void ClearJobListUI()
+    {
+        availableJobs.Clear();
+
+        if (jobListContainer != null)
+        {
+            for (int i = jobListContainer.childCount - 1; i >= 0; i--)
+            {
+                Destroy(jobListContainer.GetChild(i).gameObject);
+            }
+        }
+    }
+
+    public void ResetForNewGame()
+    {
+        completedOrdersCount = 0;
+        jobCounter = 0;
+        activeJob = null;
+        isCarRepaired = false;
+
+        if (currentCar != null)
+        {
+            currentCar.transform.SetParent(null);
+            Destroy(currentCar);
+            currentCar = null;
+        }
+
+        ClearJobListUI();
+
+        if (textList != null)
+        {
+            textList.text = string.Empty;
+        }
+
+        if (finishJobButton != null)
+        {
+            finishJobButton.interactable = false;
+        }
+
+        CreateAJob();
+    }
+
+    public void LoadFromSaveData(SaveData data)
+    {
+        if (data == null) return;
+
+        completedOrdersCount = data.completedOrders;
+        jobCounter = Mathf.Max(data.jobCounter, data.completedOrders);
+        activeJob = data.hasActiveJob ? data.activeJob : null;
+        currentCar = null;
+
+        ClearJobListUI();
+
+        if (data.availableJobs != null)
+        {
+            for (int i = 0; i < data.availableJobs.Count; i++)
+            {
+                AddJobToUI(data.availableJobs[i]);
+            }
+        }
+
+        if (data.cars != null)
+        {
+            for (int i = 0; i < data.cars.Count; i++)
+            {
+                SavedCarData carData = data.cars[i];
+                GameObject prefabToSpawn = FindCarPrefabByName(carData.carPrefabName);
+                if (prefabToSpawn == null)
+                {
+                    prefabToSpawn = GetDefaultCarPrefab();
+                }
+
+                if (prefabToSpawn == null) continue;
+
+                GameObject spawnedCar = Instantiate(prefabToSpawn, carData.carPosition, carData.carRotation);
+
+                if (spawnedCar.TryGetComponent(out WaypointCar wpCar))
+                {
+                    wpCar.autoFindWaypoints = false;
+                    wpCar.FindWaypoints();
+                    wpCar.currentPoint = carData.carWaypointIndex;
+                    wpCar.isMoving = carData.carIsMoving;
+                }
+
+                RestoreSavedCarParts(spawnedCar, carData);
+
+                if (carData.isCurrentJobCar || currentCar == null)
+                {
+                    currentCar = spawnedCar;
+                }
+            }
+        }
+
+        if (activeJob != null && currentCar != null)
+        {
+            RefreshJobStatus();
+        }
+        else
+        {
+            if (textList != null) textList.text = string.Empty;
+            if (availableJobs.Count == 0)
+            {
+                CreateAJob();
+            }
+        }
+    }
+
+    private void RestoreSavedCarParts(GameObject car, SavedCarData data)
+    {
+        GetCarSockets(car, out CarPartSocket exhaustSocket, tireSocketsBuffer);
+
+        for (int i = 0; i < tireSocketsBuffer.Count && i < data.installedWheelTypes.Length; i++)
+        {
+            int wheelType = data.installedWheelTypes[i];
+            if (wheelType <= 0)
+            {
+                ClearCarSocket(tireSocketsBuffer[i]);
+                StartCoroutine(EnforceEmptySocketNextFrame(tireSocketsBuffer[i]));
+                continue;
+            }
+
+            ClearCarSocket(tireSocketsBuffer[i]);
+            GameObject wheelPrefab = GetPrefabForType(wheelPrefabs, wheelType);
+            if (wheelPrefab != null)
+            {
+                GameObject wheelInstance = Instantiate(wheelPrefab);
+                AssignPartLevel(wheelInstance, wheelType);
+                tireSocketsBuffer[i].InstallSpawnedPart(wheelInstance);
+            }
+        }
+
+        if (exhaustSocket != null)
+        {
+            if (data.installedExhaustType <= 0)
+            {
+                ClearCarSocket(exhaustSocket);
+                StartCoroutine(EnforceEmptySocketNextFrame(exhaustSocket));
+            }
+            else
+            {
+                ClearCarSocket(exhaustSocket);
+                GameObject exhaustPrefab = GetPrefabForType(exhaustPrefabs, data.installedExhaustType);
+                if (exhaustPrefab != null)
+                {
+                    GameObject exhaustInstance = Instantiate(exhaustPrefab);
+                    AssignPartLevel(exhaustInstance, data.installedExhaustType);
+
+                    if (!data.hasFilter)
+                    {
+                        RemoveAllFiltersFromExhaust(exhaustInstance);
+                    }
+                    else
+                    {
+                        ReplaceExhaustFilter(exhaustInstance, data.installedFilterType, data.filterCondition);
+                    }
+
+                    exhaustSocket.InstallSpawnedPart(exhaustInstance);
+                }
+            }
+        }
+    }
+
+    private void ClearCarSocket(CarPartSocket socket)
+    {
+        if (socket == null) return;
+        if (socket.currentInstalledPart != null)
+        {
+            GameObject oldPart = socket.currentInstalledPart;
+            oldPart.SetActive(false);
+            oldPart.transform.SetParent(null);
+            Destroy(oldPart);
+            socket.currentInstalledPart = null;
+        }
+    }
+
+    private IEnumerator EnforceEmptySocketNextFrame(CarPartSocket socket)
+    {
+        yield return null;
+        ClearCarSocket(socket);
+        if (activeJob != null && currentCar != null)
+        {
+            RefreshJobStatus();
+        }
+    }
+
+    public GameObject SpawnPartByLevel(bool isExhaust, bool isFilter, bool isWheel, int level, Vector3 pos, Quaternion rot)
+    {
+        GameObject[] pool = isExhaust ? exhaustPrefabs : (isFilter ? filterPrefabs : (isWheel ? wheelPrefabs : null));
+        GameObject prefab = GetPrefabForType(pool, level);
+        if (prefab == null) return null;
+
+        GameObject instance = Instantiate(prefab, pos, rot);
+        AssignPartLevel(instance, level);
+        return instance;
+    }
+
+    public GameObject FindPrefabByName(string prefabName)
+    {
+        GameObject carMatch = FindCarPrefabByName(prefabName);
+        if (carMatch != null) return carMatch;
+
+        GameObject[][] groups = { exhaustPrefabs, filterPrefabs, wheelPrefabs };
+        for (int g = 0; g < groups.Length; g++)
+        {
+            if (groups[g] == null) continue;
+            for (int i = 0; i < groups[g].Length; i++)
+            {
+                if (groups[g][i] != null &&
+                    string.Equals(groups[g][i].name, prefabName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return groups[g][i];
+                }
+            }
+        }
+        return null;
     }
 
     private void GetCarSockets(GameObject car, out CarPartSocket exhaustSocket, List<CarPartSocket> tireSockets)
@@ -452,11 +968,25 @@ public class PCJobManager : MonoBehaviour
     private void AssignPartLevel(GameObject obj, int level)
     {
         if (obj == null) return;
+
+        int pickupLayer = SaveSystem.GetPickUpLayer();
+        if (pickupLayer > 0 && (obj.layer == 0 || obj.layer == 2))
+        {
+            SaveSystem.SetLayerRecursive(obj, pickupLayer);
+        }
+
         if (!obj.TryGetComponent(out PartLevel partLevel))
         {
             partLevel = obj.AddComponent<PartLevel>();
         }
         partLevel.level = level;
+
+        if (!obj.TryGetComponent(out SaveableEntity entity))
+        {
+            entity = obj.AddComponent<SaveableEntity>();
+            entity.isSceneObject = false;
+            entity.prefabName = obj.name.Replace("(Clone)", string.Empty).Trim();
+        }
     }
 
     private int GetPartLevel(GameObject obj, int fallback)

@@ -13,6 +13,7 @@ public class DoorController : MonoBehaviour
     public PlayerInventory playerInventory;
     public bool isLocked = false;
     public string KeyTag = "Key";
+    public GameObject KeyS;
 
     private bool isOpen;
     private Camera playerCamera;

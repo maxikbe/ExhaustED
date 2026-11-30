@@ -23,7 +23,7 @@ public class ShopManager : MonoBehaviour
     [SerializeField] private Button checkoutButton;
 
     [Header("Economy & Spawning")]
-    [SerializeField] private int playerMoney = 10000;
+    [SerializeField] public int playerMoney = 10000;
     [SerializeField] private Transform itemSpawnPoint;
 
     private List<ShopItemUI> activeUIItems = new List<ShopItemUI>();
@@ -137,7 +137,7 @@ public class ShopManager : MonoBehaviour
         }
     }
 
-    private void UpdateMoneyUI()
+    public void UpdateMoneyUI()
     {
         if (playerMoneyText != null)
         {

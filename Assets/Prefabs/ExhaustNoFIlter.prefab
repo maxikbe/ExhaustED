@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 7769675430006359744}
   - component: {fileID: 2298229998242378099}
   - component: {fileID: -5566650612635290759}
+  - component: {fileID: 4667802465066887207}
   m_Layer: 6
   m_Name: ExhaustNoFIlter
   m_TagString: Exhaust
@@ -204,6 +205,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartLevel
   level: 1
+--- !u!114 &4667802465066887207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2410632180651494015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: ExhaustNoFIlter
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0
 --- !u!1 &3072590247325297258
 GameObject:
   m_ObjectHideFlags: 0

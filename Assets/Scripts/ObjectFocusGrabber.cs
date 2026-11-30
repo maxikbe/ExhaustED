@@ -166,6 +166,175 @@ public class ExhaustStand : MonoBehaviour
         }
     }
 
+    public void ClearStand()
+    {
+        if (mountedExhaust != null)
+        {
+            mountedExhaust.transform.SetParent(null);
+            Destroy(mountedExhaust);
+            mountedExhaust = null;
+        }
+        if (installedFilter != null)
+        {
+            installedFilter.transform.SetParent(null);
+            Destroy(installedFilter);
+            installedFilter = null;
+        }
+        hatchTransform = null;
+        hatchColliders = null;
+        isHatchOpen = false;
+    }
+
+    public SavedStandData CaptureStandState(string path)
+    {
+        SavedStandData data = new SavedStandData
+        {
+            hierarchyPath = path,
+            isHatchOpen = isHatchOpen,
+            hasMountedExhaust = mountedExhaust != null
+        };
+
+        if (mountedExhaust != null)
+        {
+            data.exhaustLevel = SaveSystem.ReadPartLevel(mountedExhaust, 1);
+
+            GameObject filterObj = installedFilter != null
+                ? installedFilter
+                : FindChildByTag(mountedExhaust.transform, filterTag);
+
+            if (filterObj != null)
+            {
+                data.hasFilter = true;
+                data.filterLevel = SaveSystem.ReadPartLevel(filterObj, 1);
+                FilterCondition fc = filterObj.GetComponentInChildren<FilterCondition>(true);
+                data.filterCondition = fc != null ? fc.condition : 100f;
+            }
+        }
+
+        return data;
+    }
+
+    public void RestoreStandState(SavedStandData data, PCJobManager jobManager)
+    {
+        ClearStand();
+        if (data == null || !data.hasMountedExhaust || jobManager == null) return;
+
+        GameObject exhaust = jobManager.SpawnPartByLevel(true, false, false, data.exhaustLevel, transform.position, transform.rotation);
+        if (exhaust == null) return;
+
+        FilterCondition existingFilterCond = exhaust.GetComponentInChildren<FilterCondition>(true);
+        GameObject existingFilterObj = existingFilterCond != null
+            ? existingFilterCond.gameObject
+            : FindChildByTag(exhaust.transform, filterTag);
+
+        Transform parent = exhaust.transform;
+        Vector3 localPos = new Vector3(0f, 0.1f, -0.035f);
+        Quaternion localRot = Quaternion.identity;
+
+        if (existingFilterObj != null)
+        {
+            parent = existingFilterObj.transform.parent;
+            localPos = existingFilterObj.transform.localPosition;
+            localRot = existingFilterObj.transform.localRotation;
+            existingFilterObj.transform.SetParent(null);
+            Destroy(existingFilterObj);
+        }
+
+        if (data.hasFilter)
+        {
+            GameObject spawnedFilter = jobManager.SpawnPartByLevel(false, true, false, data.filterLevel, Vector3.zero, Quaternion.identity);
+            if (spawnedFilter != null)
+            {
+                spawnedFilter.transform.SetParent(parent);
+                spawnedFilter.transform.localPosition = localPos;
+                spawnedFilter.transform.localRotation = localRot;
+
+                if (spawnedFilter.TryGetComponent(out FilterCondition fc))
+                {
+                    fc.SetCondition(data.filterCondition);
+                }
+            }
+        }
+
+        MountExhaustDirectly(exhaust, data.isHatchOpen);
+    }
+
+    private void MountExhaustDirectly(GameObject exhaust, bool openHatch)
+    {
+        mountedExhaust = exhaust;
+        isHatchOpen = openHatch;
+
+        Transform snap = exhaustSnapPoint != null ? exhaustSnapPoint : transform;
+        mountedExhaust.transform.SetParent(snap);
+        mountedExhaust.transform.localPosition = Vector3.zero;
+        mountedExhaust.transform.localRotation = Quaternion.identity;
+
+        if (mountedExhaust.TryGetComponent(out Rigidbody rb))
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.useGravity = false;
+            rb.isKinematic = true;
+        }
+
+        GameObject hatchObj = FindChildByTag(mountedExhaust.transform, hatchTag);
+        hatchTransform = hatchObj != null ? hatchObj.transform : null;
+        if (hatchTransform != null)
+        {
+            closedHatchPos = hatchTransform.localPosition;
+            closedHatchRot = hatchTransform.localRotation;
+            hatchColliders = hatchObj.GetComponentsInChildren<Collider>(true);
+
+            if (isHatchOpen)
+            {
+                hatchTransform.localPosition = closedHatchPos + hatchOpenPositionOffset;
+                hatchTransform.localRotation = closedHatchRot * Quaternion.Euler(hatchOpenRotationOffset);
+            }
+        }
+        else
+        {
+            hatchColliders = null;
+        }
+
+        installedFilter = FindChildByTag(mountedExhaust.transform, filterTag);
+        if (installedFilter != null)
+        {
+            if (hatchTransform != null && installedFilter.transform.IsChildOf(hatchTransform))
+            {
+                installedFilter.transform.SetParent(mountedExhaust.transform, true);
+            }
+
+            filterParent = installedFilter.transform.parent;
+            filterLocalPos = new Vector3 (0.002f, 0.015f, -0.035f);
+            filterLocalRot = installedFilter.transform.localRotation;
+
+            foreach (var col in installedFilter.GetComponentsInChildren<Collider>(true))
+            {
+                if (col is MeshCollider meshCol) meshCol.convex = true;
+            }
+
+            if (!installedFilter.TryGetComponent(out Rigidbody filterRb))
+            {
+                filterRb = installedFilter.AddComponent<Rigidbody>();
+            }
+            filterRb.linearVelocity = Vector3.zero;
+            filterRb.angularVelocity = Vector3.zero;
+            filterRb.useGravity = false;
+            filterRb.isKinematic = true;
+
+            SetCollidersEnabled(installedFilter, isHatchOpen);
+            SetLayer(installedFilter, 2);
+        }
+        else
+        {
+            filterParent = mountedExhaust.transform;
+            filterLocalPos = new Vector3 (0.002f, 0.015f, -0.035f);
+            filterLocalRot = Quaternion.identity;
+        }
+
+        SetLayer(mountedExhaust, 2);
+    }
+
     private bool IsLookingAtStand(out bool lookingAtHatch)
     {
         lookingAtHatch = false;
@@ -223,73 +392,9 @@ public class ExhaustStand : MonoBehaviour
     {
         if (playerInventory == null) return;
 
-        if (playerInventory.RemoveCurrentItem(out GameObject exhaust, out Rigidbody rb, out _))
+        if (playerInventory.RemoveCurrentItem(out GameObject exhaust, out _, out _))
         {
-            mountedExhaust = exhaust;
-            isHatchOpen = false;
-
-            Transform snap = exhaustSnapPoint != null ? exhaustSnapPoint : transform;
-            mountedExhaust.transform.SetParent(snap);
-            mountedExhaust.transform.localPosition = Vector3.zero;
-            mountedExhaust.transform.localRotation = Quaternion.identity;
-
-            if (rb != null)
-            {
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-                rb.useGravity = false;
-                rb.isKinematic = true;
-            }
-
-            GameObject hatchObj = FindChildByTag(mountedExhaust.transform, hatchTag);
-            hatchTransform = hatchObj != null ? hatchObj.transform : null;
-            if (hatchTransform != null)
-            {
-                closedHatchPos = hatchTransform.localPosition;
-                closedHatchRot = hatchTransform.localRotation;
-                hatchColliders = hatchObj.GetComponentsInChildren<Collider>(true);
-            }
-            else
-            {
-                hatchColliders = null;
-            }
-
-            installedFilter = FindChildByTag(mountedExhaust.transform, filterTag);
-            if (installedFilter != null)
-            {
-                if (hatchTransform != null && installedFilter.transform.IsChildOf(hatchTransform))
-                {
-                    installedFilter.transform.SetParent(mountedExhaust.transform, true);
-                }
-
-                filterParent = installedFilter.transform.parent;
-                filterLocalPos = installedFilter.transform.localPosition;
-                filterLocalRot = installedFilter.transform.localRotation;
-
-                foreach (var col in installedFilter.GetComponentsInChildren<Collider>(true))
-                {
-                    if (col is MeshCollider meshCol) meshCol.convex = true;
-                }
-
-                if (!installedFilter.TryGetComponent(out Rigidbody filterRb))
-                {
-                    filterRb = installedFilter.AddComponent<Rigidbody>();
-                }
-                filterRb.linearVelocity = Vector3.zero;
-                filterRb.angularVelocity = Vector3.zero;
-                filterRb.useGravity = false;
-                filterRb.isKinematic = true;
-
-                SetCollidersEnabled(installedFilter, false);
-            }
-            else
-            {
-                filterParent = mountedExhaust.transform;
-                filterLocalPos = new Vector3(0f, 0.1f, -0.035f);
-                filterLocalRot = Quaternion.identity;
-            }
-
-            SetLayer(mountedExhaust, 2);
+            MountExhaustDirectly(exhaust, false);
             interactTextScript?.HideInteractText();
         }
     }
@@ -325,6 +430,7 @@ public class ExhaustStand : MonoBehaviour
         GameObject filterToTake = installedFilter;
         SetCollidersEnabled(filterToTake, true);
         SetIgnoreExhaustCollision(filterToTake, true);
+        SetLayer(filterToTake, SaveSystem.GetPickUpLayer());
 
         filterToTake.transform.SetParent(null);
         if (playerInventory.holdParent != null)
@@ -389,6 +495,7 @@ public class ExhaustStand : MonoBehaviour
     {
         if (mountedExhaust == null || playerPickupScript == null) return;
 
+        int pickupLayer = SaveSystem.GetPickUpLayer();
         isHatchOpen = false;
         if (hatchTransform != null)
         {
@@ -399,8 +506,10 @@ public class ExhaustStand : MonoBehaviour
         {
             SetCollidersEnabled(installedFilter, false);
             Destroy(installedFilter.GetComponent<Rigidbody>());
-            SetLayer(installedFilter, 2);
+            SetLayer(installedFilter, pickupLayer);
         }
+
+        SetLayer(mountedExhaust, pickupLayer);
 
         if (playerPickupScript.PickUpObject(mountedExhaust))
         {

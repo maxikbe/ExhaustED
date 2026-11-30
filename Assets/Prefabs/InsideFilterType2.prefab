@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7590896633501945175}
   - component: {fileID: 2700860432778677767}
   - component: {fileID: 8319552256011450485}
+  - component: {fileID: 7342122773954743694}
   m_Layer: 0
   m_Name: InsideFilterType2
   m_TagString: Filter
@@ -151,6 +152,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartLevel
   level: 2
+--- !u!114 &7342122773954743694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6081490058608495400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: InsideFilterType2
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0
 --- !u!1001 &6821892500319142488
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -159,6 +179,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 581798773355497709}
     m_Modifications:
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: prefabName
+      value: InsideFilterType2 (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: saveAnimatorBools
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2854351253239271674, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -242,6 +270,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 581798773355497709}
     m_Modifications:
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: prefabName
+      value: InsideFilterType2 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: saveAnimatorBools
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2854351253239271674, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -325,6 +361,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 581798773355497709}
     m_Modifications:
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: prefabName
+      value: InsideFilterType2 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: -3791276672674511540, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
+      propertyPath: saveAnimatorBools
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2854351253239271674, guid: 2c358e86640a2c348885061e60b19b6a, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

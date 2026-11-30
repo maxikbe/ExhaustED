@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 169104875294818324}
   - component: {fileID: 7106801768542116851}
   - component: {fileID: 5994671304309493528}
+  - component: {fileID: -2656257824235438214}
   m_Layer: 6
   m_Name: WheelType3
   m_TagString: Untagged
@@ -169,3 +170,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartLevel
   level: 3
+--- !u!114 &-2656257824235438214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 736537410310977713}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dce76e1b88ca0fc4e882de876c43325c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveableEntity
+  uniqueId: 
+  isSceneObject: 0
+  prefabName: WheelType3
+  saveTransform: 1
+  saveActiveState: 1
+  saveScriptVariables: 1
+  saveAnimatorBools: 0
