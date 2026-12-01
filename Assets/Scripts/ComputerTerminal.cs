@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public class ComputerTerminal : MonoBehaviour
 {
-    [Header("UI Settings")]
+    [Header("UI Set")]
     [SerializeField] private GameObject computerUI;
 
     [SerializeField] private Transform cameraTarget;
@@ -51,7 +51,7 @@ public class ComputerTerminal : MonoBehaviour
         }
         else
         {
-            bool lookingAtComputer = isPlayerInRange && IsLookingAtComputer();
+            bool lookingAtComputer = isPlayerInRange && IsLookingAtComuter();
 
             if (lookingAtComputer)
             {
@@ -79,7 +79,7 @@ public class ComputerTerminal : MonoBehaviour
                 wasLookingAtComputer = false;
                 ToggleUI();
             }
-            else if (isPlayerInRange && IsLookingAtComputer())
+            else if (isPlayerInRange && IsLookingAtComuter())
             {
                 if (interactTextScript != null) interactTextScript.HideInteractText();
                 wasLookingAtComputer = false;
@@ -88,7 +88,7 @@ public class ComputerTerminal : MonoBehaviour
         }
     }
 
-    private bool IsLookingAtComputer()
+    private bool IsLookingAtComuter()
     {
         if (mainCam == null) mainCam = Camera.main;
         if (mainCam == null) return false;

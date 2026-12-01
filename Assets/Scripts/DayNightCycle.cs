@@ -4,16 +4,14 @@ using UnityEngine;
 [RequireComponent(typeof(Light))]
 public class DayNightCycle : MonoBehaviour
 {
-    [Header("Time Settings")]
+    [Header("Time")]
     public float dayLengthInMinutes = 1f;
 
     [Range(0f, 24f)]
     public float timeOfDay = 8f;
-
-    [Header("Sun Orientation")]
     public float sunYRotation = -30f;
 
-    [Header("Sun Lighting Settings")]
+    [Header("Sun Lighting")]
     public Gradient sunColor;
     public AnimationCurve sunIntensity = new AnimationCurve(
         new Keyframe(0f, 0f),
@@ -21,7 +19,6 @@ public class DayNightCycle : MonoBehaviour
         new Keyframe(1f, 0f)
     );
 
-    [Header("Skybox Blending")]
     public Material skyboxMaterial;
 
     public AnimationCurve skyboxBlend = new AnimationCurve(
@@ -31,7 +28,7 @@ public class DayNightCycle : MonoBehaviour
         new Keyframe(1f, 1f)
     );
 
-    [Header("Environment Settings")]
+    [Header("Env")]
     public Gradient ambientColor;
 
     public AnimationCurve environmentLightingIntensity = new AnimationCurve(

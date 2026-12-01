@@ -5,10 +5,9 @@ using TMPro;
 
 public class PlayerInventory : MonoBehaviour
 {
-    [Header("Hold Transform")]
     public Transform holdParent;
 
-    [Header("Inventory UI")]
+    [Header("Inventory")]
     [SerializeField] private Image[] slotUIBoxes = new Image[3];
     [SerializeField] private TextMeshProUGUI[] slotItemTexts = new TextMeshProUGUI[3];
     [SerializeField] private Sprite activeSlotSprite;

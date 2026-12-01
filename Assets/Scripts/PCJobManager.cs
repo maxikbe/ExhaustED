@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public class PCJobManager : MonoBehaviour
 {
     public static PCJobManager Instance { get; private set; }
-    [Header("UI References")]
+    [Header("UI")]
     [SerializeField] private Transform jobListContainer;
     [SerializeField] private JobUIItem jobItemPrefab;
     [SerializeField] private TextMeshProUGUI textList;
@@ -21,25 +21,24 @@ public class PCJobManager : MonoBehaviour
     [SerializeField] private GameObject[] carPrefabs;
     [SerializeField] private Transform carSpawnPoint;
 
-    [Header("Part Prefabs")]
+    [Header("Part")]
     [SerializeField] private GameObject[] exhaustPrefabs;
     [SerializeField] private GameObject[] filterPrefabs;
     [SerializeField] private GameObject[] wheelPrefabs;
 
-    [Header("Job Generation Settings")]
+    [Header("Job")]
     [Range(0f, 1f)]
     [SerializeField] private float noFilterChance = 0.35f;
     [SerializeField] private string filterTag = "Filter";
 
     [Header("Job Name")]
-    [SerializeField] private string[] customerNames = { "Martin", "Karel", "Petr", "Jakub", "Lukas", "Ondrej", "Tomas" };
+    [SerializeField] private string[] customerNames = { "Max", "Karel", "Petr", "Jakub", "Lukas", "Ondrej", "Tomas" };
     [SerializeField] private bool createOneJobOnStart = true;
 
-    [Header("Status Colors")]
     [SerializeField] private string pendingHexColor = "#FFA54F";
     [SerializeField] private string completedHexColor = "#38E54D";
 
-    [Header("Current Active Job")]
+    [Header("Active Job")]
     public RepairJob activeJob;
     public GameObject currentCar;
     public bool isCarRepaired;

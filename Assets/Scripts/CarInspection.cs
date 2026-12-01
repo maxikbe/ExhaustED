@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 public class CarInspection : MonoBehaviour
 {
-    [Header("Player & Camera References")]
+    [Header("Player & Camera")]
     [SerializeField] private GameObject player;
     [SerializeField] private PlayerMovement playerMovementScript;
     [SerializeField] private SmoothCameraLook smoothCameraLook;
@@ -19,7 +19,7 @@ public class CarInspection : MonoBehaviour
     public Key mainSideViewKey = Key.L;
     public Key interactKey = Key.E;
 
-    [Header("Inventory Reference")]
+    [Header("Inventory")]
     [SerializeField] private PlayerInventory playerInventory;
 
     [Header("Camera Nodes")]

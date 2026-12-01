@@ -32,7 +32,7 @@ public class ExhaustRepairStation : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!ExhaustHasRb(other)) return;
+        if (!ExhausthHasRb(other)) return;
 
         Rigidbody rb = other.attachedRigidbody;
         bool isTarget = IsTarget(other, rb);
@@ -62,7 +62,7 @@ public class ExhaustRepairStation : MonoBehaviour
 
     private void OnTriggerExit(Collider other)
     {
-        if (!ExhaustHasRb(other)) return;
+        if (!ExhausthHasRb(other)) return;
 
         Rigidbody rb = other.attachedRigidbody;
         if (!colliderCounts.TryGetValue(rb, out int count)) return;
@@ -95,7 +95,7 @@ public class ExhaustRepairStation : MonoBehaviour
         return other.CompareTag(targetTag) || (rb != null && rb.CompareTag(targetTag));
     }
 
-    private bool ExhaustHasRb(Collider other)
+    private bool ExhausthHasRb(Collider other)
     {
         return other != null && other.attachedRigidbody != null;
     }

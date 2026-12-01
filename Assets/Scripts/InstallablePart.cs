@@ -8,7 +8,6 @@ public enum PartType
 
 public class InstallablePart : MonoBehaviour
 {
-    [Header("Part Configuration")]
     public PartType partType = PartType.Exhaust;
     public string partName = "New Exhaust";
 }

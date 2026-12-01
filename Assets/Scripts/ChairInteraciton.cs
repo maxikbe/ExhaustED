@@ -3,18 +3,18 @@ using UnityEngine.InputSystem;
 
 public class ChairInteraction : MonoBehaviour
 {
-    [Header("Player Setup")]
+    [Header("Player")]
     public GameObject player;
     public MonoBehaviour playerMovementScript;
     public SmoothCameraLook smoothLookScript;
     public ComputerTerminal computerTerminal;
     
-    [Header("Chair Setup")]
+    [Header("Chair")]
     public Transform sitPoint;
     public Transform standPoint;
     public float interactDistance = 3f;
 
-    [Header("UI Reference")]
+    [Header("UI")]
     public InteractText interactTextScript;
 
     private bool isSitting = false;

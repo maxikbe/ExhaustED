@@ -39,7 +39,7 @@ public class SavedEntityData
 
 public class SaveableEntity : MonoBehaviour
 {
-    [Header("Auto-Configured Identity")]
+    [Header("Auto Configuring Identity")]
     public string uniqueId;
     public bool isSceneObject;
     public string prefabName;

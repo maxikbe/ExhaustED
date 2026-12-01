@@ -314,8 +314,11 @@ public static class SaveSystem
         DestroyAllSpawnedEntities();
 
         ShopManager shopManager = UnityEngine.Object.FindFirstObjectByType<ShopManager>(FindObjectsInactive.Include);
-        shopManager.playerMoney = data.money;
-        shopManager.UpdateMoneyUI();
+        if (shopManager != null)
+        {
+            shopManager.playerMoney = data.money;
+            shopManager.UpdateMoneyUI();
+        }
 
         SetPlayerTransform(data.playerPosition, data.playerRotation);
 

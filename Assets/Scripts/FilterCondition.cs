@@ -2,16 +2,15 @@ using UnityEngine;
 
 public class FilterCondition : MonoBehaviour
 {
-    [Header("Condition Settings")]
+    [Header("Stav filtru")]
     [Range(0f, 100f)]
     public float condition = 25f;
 
-    [Header("Material Color")]
     [SerializeField] private Color dirtyMaterialColor = new Color(0.18f, 0.16f, 0.15f);
     [SerializeField] private Color cleanMaterialColor = Color.white;
     [SerializeField] private bool useInitialMaterialColorAsClean = true;
 
-    [Header("Floating Text Display")]
+    [Header("Floating Text")]
     [SerializeField] private Vector3 textOffset = new Vector3(0f, 0.25f, 0f);
     [SerializeField] private float characterSize = 0.025f;
     [SerializeField] private int fontSize = 48;

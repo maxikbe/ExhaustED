@@ -5,7 +5,7 @@ using TMPro;
 
 public class ComponentShow : MonoBehaviour
 {
-    [Header("UI References")]
+    [Header("UI")]
     [SerializeField] private RectTransform slidingPanel;
     [SerializeField] private TextMeshProUGUI promptText;
 

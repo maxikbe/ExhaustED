@@ -13,7 +13,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private float swaySpeed = 0.4f;
     [SerializeField] private float transitionDuration = 1.2f;
 
-    [Header("Main Menu Panels")]
+    [Header("Main Menu ui Panels")]
     [SerializeField] private GameObject mainMenuPanel;
     [SerializeField] private GameObject mainButtonsPanel;
     [SerializeField] private GameObject saveSlotsPanel;
@@ -29,10 +29,10 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button savesBackButton;
     [SerializeField] private Button settingsBackButton;
 
-    [Header("3 Save Slots")]
+    [Header("Save Slots")]
     [SerializeField] private SaveSlotUI[] saveSlots = new SaveSlotUI[3];
 
-    [Header("In-Game Pause / Save Menu")]
+    [Header("Pause Menu")]
     [SerializeField] private GameObject pauseMenuPanel;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button saveGameButton;
@@ -40,7 +40,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button pauseSettingsButton;
     [SerializeField] private Button returnToMenuButton;
 
-    [Header("Player References")]
+    [Header("Player")]
     [SerializeField] private GameObject player;
     [SerializeField] private PlayerMovement playerMovementScript;
     [SerializeField] private SmoothCameraLook smoothCameraLook;

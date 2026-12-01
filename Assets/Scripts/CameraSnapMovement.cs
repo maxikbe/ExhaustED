@@ -12,11 +12,9 @@ public class CameraSnapMovement : MonoBehaviour
 
     public GameObject MovementUI;
 
-    [Header("Keyboard Settings")]
     public Key leftKey = Key.A;
     public Key rightKey = Key.D;
 
-    [HideInInspector]
     public bool isLocked = false;
 
     private TextMeshProUGUI leftText;

@@ -11,7 +11,7 @@ public class SaveSlotUI : MonoBehaviour
     [Range(1, 3)]
     public int slotIndex = 1;
 
-    [Header("UI Elements")]
+    [Header("UI")]
     [SerializeField] private TextMeshProUGUI slotTitleText;
     [SerializeField] private TextMeshProUGUI slotInfoText;
     [SerializeField] private Button actionButton;
